@@ -416,6 +416,21 @@ local function load_loot_log()
         end
     end
 end
+
+local MOJ_SERVER_URL = "http://localhost:8000/api/sync"
+
+local function push_loot_to_server()
+    local f = io.open(LOOT_FILE, "r")
+    if not f then return end
+    local content = f:read("*a")
+    f:close()
+    local payload = '{"log":' .. content .. '}'
+    local tmp = BASE_DIR .. "push_payload.json"
+    local t = io.open(tmp, "w")
+    t:write(payload)
+    t:close()
+    os.execute(string.format('curl -s -X POST -H "Content-Type: application/json" --data @"%s" "%s"', tmp, MOJ_SERVER_URL))
+end
 local function pc_cef_send(text)
     local bs = raknetNewBitStream()
     raknetBitStreamWriteInt8(bs, 220)
@@ -473,6 +488,7 @@ local function record_open(box_name)
         loot_log.box_stats[nm].guard_exp = tonumber(loot_log.box_stats[nm].guard_exp) or 0
     end
     save_loot_log()
+    push_loot_to_server()
     -- Обновляем HTML статистику
     web_send("stats_update", {
         total_opened = loot_log.total_opened,
@@ -553,6 +569,7 @@ local function record_loot_from_text(text)
             end
         end
         save_loot_log()
+        push_loot_to_server()
         web_send("stats_update", {
             total_opened = loot_log.total_opened,
             total_money = loot_log.total_money,
@@ -650,6 +667,7 @@ local function record_loot_from_text(text)
     loot_log.drops_by_day[day][item] = (tonumber(loot_log.drops_by_day[day][item]) or 0) + qty
     loot_log.items_total[item] = (tonumber(loot_log.items_total[item]) or 0) + qty
     save_loot_log()
+    push_loot_to_server()
     web_send("stats_update", {
         total_opened = loot_log.total_opened,
         total_money = loot_log.total_money,
@@ -2549,6 +2567,7 @@ if webviews then
                                 total_opened = 0,
                             }
                             save_loot_log()
+                            push_loot_to_server()
                             web_send("stats_update", {
                                 total_opened = 0, total_money = 0,
                                 total_exp = 0, total_guard_exp = 0,

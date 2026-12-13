@@ -16,7 +16,37 @@ function sendCount() { broadcast({ t: 'n', n: clients.size }); }
 const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.end(JSON.stringify({ status: 'ok', service: 'DIPPERLAREC', players: clients.size }));
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/sync') {
+    let body = '';
+    let aborted = false;
+    req.on('data', chunk => {
+      if (aborted) return;
+      body += chunk;
+      if (body.length > 100000) {
+        aborted = true;
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      if (aborted) return;
+      let data;
+      try {
+        data = JSON.parse(body);
+      } catch (e) {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ error: 'Invalid JSON' }));
+        return;
+      }
+      const totalOpened = (data && data.log && data.log.total_opened) || 0;
+      const totalMoney = (data && data.log && data.log.total_money) || 0;
+      const time = new Date().toLocaleTimeString();
+      const ip = req.socket.remoteAddress || '';
+      console.log(`[OK] ${time} от ${ip} | ларцов: ${totalOpened}, вирт: ${totalMoney}`);
+      res.end(JSON.stringify({ status: 'ok' }));
+    });
+  } else {
+    res.end(JSON.stringify({ status: 'ok', service: 'DIPPERLAREC', players: clients.size }));
+  }
 });
 
 const wss = new WebSocket.Server({ server, path: '/ws' });
