@@ -417,7 +417,7 @@ local function load_loot_log()
     end
 end
 
-local MOJ_SERVER_URL = "http://localhost:8000/api/sync"
+local MOJ_SERVER_URL = "https://dipper-server.onrender.com/api/sync"
 
 local function push_loot_to_server()
     local f = io.open(LOOT_FILE, "r")
