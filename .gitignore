@@ -1,0 +1,8 @@
+node_modules/
+accounts.db
+server/assets/
+server/data/
+assets/models_src/
+assets/sounds_src/
+assets/textures_src/
+refs/api_key.txt
