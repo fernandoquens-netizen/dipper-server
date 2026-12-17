@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>World — Arizona RP Mode</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+ background:linear-gradient(180deg,#9fd4f5 0%,#cfe9fa 55%,#d8efc9 100%)}
+#c3d{position:fixed;inset:0;display:block;background:transparent;touch-action:none}
+.hdr{position:fixed;top:calc(8px + env(safe-area-inset-top));left:14px;right:14px;z-index:40;display:flex;
+ justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pills{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.pill{padding:5px 12px;border-radius:999px;font-size:12px;color:#fff;background:rgba(20,30,60,.72);
+ backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3);white-space:nowrap}
+.pill.ok{background:rgba(46,204,113,.9)}
+.pill.warn{background:rgba(241,196,15,.92);color:#423206}
+#wclose{pointer-events:auto;cursor:pointer;background:rgba(231,76,60,.88);border-color:rgba(255,160,160,.5);font-weight:700}
+
+/* === CONTROLS === */
+#joy{position:fixed;left:26px;bottom:calc(30px + env(safe-area-inset-bottom));width:136px;height:136px;border-radius:50%;
+ border:2px solid rgba(255,154,60,.45);background:radial-gradient(circle at 50% 50%,rgba(22,25,33,.52) 0%,rgba(12,14,20,.74) 100%);
+ backdrop-filter:blur(6px);box-shadow:0 8px 26px rgba(0,0,0,.5),inset 0 0 18px rgba(255,154,60,.12);z-index:40;touch-action:none}
+#joy::before{content:"";position:absolute;inset:10px;border-radius:50%;border:1px dashed rgba(255,255,255,.16);pointer-events:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+ background:linear-gradient(145deg,#ff9a3c,#e65c00);border:2px solid rgba(255,255,255,.85);
+ box-shadow:0 4px 14px rgba(0,0,0,.55),0 0 16px rgba(255,138,61,.45),inset 0 2px 4px rgba(255,255,255,.45)}
+#btnJump,#btnRun{position:fixed;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ z-index:40;color:#fff;font-family:'Segoe UI',Roboto,Arial,sans-serif;font-weight:800;letter-spacing:.4px;
+ backdrop-filter:blur(6px);touch-action:none;cursor:pointer;transition:transform .08s,background .15s,border-color .15s,box-shadow .15s}
+#btnJump{right:26px;bottom:calc(38px + env(safe-area-inset-bottom));width:78px;height:78px;
+ background:linear-gradient(160deg,rgba(26,30,40,.86),rgba(14,16,22,.92));
+ border:2px solid rgba(255,154,60,.75);box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
+#btnJump:active{transform:scale(.91);background:linear-gradient(160deg,#ff9a3c,#e65c00);box-shadow:0 0 18px rgba(255,138,61,.65)}
+#btnRun{right:116px;bottom:calc(30px + env(safe-area-inset-bottom));width:66px;height:66px;
+ background:linear-gradient(160deg,rgba(26,30,40,.82),rgba(14,16,22,.88));
+ border:2px solid rgba(255,255,255,.28);box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15)}
+#btnRun.on{background:linear-gradient(145deg,#ff9a3c,#e65c00);border-color:rgba(255,255,255,.85);
+ box-shadow:0 0 20px rgba(255,138,61,.65),inset 0 1px 0 rgba(255,255,255,.45)}
+#btnRun:active{transform:scale(.91)}
+#btnJump svg,#btnRun svg{width:24px;height:24px}
+#btnJump span,#btnRun span{font-size:9px;text-transform:uppercase;opacity:.92}
+#hint{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;color:#fff;
+ font-size:11px;z-index:30;opacity:.75;text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none}
+
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(20,30,60,.94);color:#fff;
+ padding:10px 16px;border-radius:12px;font-size:13px;z-index:180;opacity:0;transition:opacity .25s;pointer-events:none;
+ max-width:82%;text-align:center;border:1px solid rgba(255,154,60,.45)}
+#fallback{position:fixed;left:0;right:0;bottom:0;display:none;gap:8px;padding:12px;z-index:55}
+#fallback.on{display:flex}
+#fallback .btn{flex:1}
+#err{position:fixed;left:12px;right:12px;top:calc(96px + env(safe-area-inset-top));background:rgba(180,40,40,.92);
+ color:#fff;padding:10px;border-radius:12px;font-size:12px;z-index:90;display:none;white-space:pre-wrap}
+#pLua,#wclose,#p3d{display:none}
+
+/* === ARIZONA RP LEFT TOP: MINIMAP + VITALS + SETTINGS === */
+#arzLeftTop{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:86;display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+.arz-vitals{display:flex;flex-direction:column;gap:5px;padding-top:4px}
+.arz-vitem{width:28px;height:28px;border-radius:50%;background:rgba(15,18,26,.82);border:1.5px solid rgba(255,255,255,.18);
+ display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.arz-vitem .fill{position:absolute;bottom:0;left:0;right:0;opacity:.35;transition:height .2s}
+.arz-vitem.hp .fill{background:#ff4757}
+.arz-vitem.ar .fill{background:#3498db}
+.arz-vitem.hg .fill{background:#ffa502}
+.arz-vitem span{position:relative;z-index:1;font-size:13px;line-height:1}
+.arz-radar-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+#arzMinimapWrap{pointer-events:auto;width:96px;height:96px;border-radius:50%;position:relative;cursor:pointer;
+ background:#101520;border:2.5px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(0,0,0,.6),inset 0 0 12px rgba(0,0,0,.7);overflow:hidden;transition:transform .12s,border-color .15s}
+#arzMinimapWrap:active{transform:scale(.95);border-color:#ff9a3c}
+#arzMinimap{width:100%;height:100%;display:block}
+.arz-radar-btns{display:flex;gap:6px;pointer-events:auto}
+.arz-mini-btn{width:34px;height:34px;border-radius:50%;background:rgba(18,22,30,.85);border:1.5px solid rgba(255,255,255,.22);
+ color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);transition:transform .12s,background .15s}
+.arz-mini-btn:active{transform:scale(.9);background:rgba(255,154,60,.85)}
+.arz-mini-btn.adm{border-color:rgba(255,154,60,.8);color:#ffb36b;display:none}
+.arz-mini-btn.adm.show{display:flex}
+
+/* === ARIZONA RP HUD: CHAT (RIGHT OF MINIMAP) === */
+#arzChatWrap{position:fixed;top:calc(8px + env(safe-area-inset-top));left:156px;z-index:85;width:390px;max-width:calc(100vw - 320px);
+ min-height:80px;display:flex;flex-direction:column;gap:4px;pointer-events:auto;cursor:pointer;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+@media(max-width:720px){#arzChatWrap{width:240px;max-width:calc(100vw - 170px);top:calc(10px + env(safe-area-inset-top));left:152px}}
+#mpChatList{max-height:165px;min-height:48px;overflow-y:auto;display:flex;flex-direction:column;gap:1px;padding:2px 4px;pointer-events:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#mpChatList::-webkit-scrollbar{display:none}
+.arz-msg{font-size:12.5px;line-height:1.28;font-weight:600;color:#fff;word-break:break-word;white-space:pre-wrap;
+ text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 1px 3px rgba(0,0,0,.95);letter-spacing:.1px}
+.arz-ts{color:#d8dee8;margin-right:4px;font-weight:600}
+.arz-sys{color:#f6c453}
+.arz-adm{color:#ff6b6b;font-weight:700}
+#arzChatBar{display:none;align-items:center;gap:6px;margin-top:4px;pointer-events:auto;background:rgba(12,15,22,.88);
+ border:1px solid rgba(255,154,60,.45);border-radius:8px;padding:4px 6px;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+#arzChatBar.open{display:flex}
+#mpChatIn{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;font:600 13px 'Segoe UI',Roboto,Arial,sans-serif;padding:4px 6px}
+#mpChatIn::placeholder{color:rgba(255,255,255,.5)}
+#mpChatSend{background:linear-gradient(135deg,#ff8a3d,#e65c00);color:#fff;border-radius:6px;padding:5px 11px;font:700 12px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+#mpChatX{color:rgba(255,255,255,.75);font:700 14px sans-serif;padding:4px 6px;cursor:pointer}
+
+/* === ARIZONA RP TOP RIGHT HUD: BUTTONS + MONEY + ID === */
+#arzHudTop{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:86;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.arz-top-btns{display:flex;gap:6px;pointer-events:auto}
+.arz-hbtn{width:40px;height:40px;border-radius:10px;background:rgba(18,22,30,.82);border:1.5px solid rgba(255,255,255,.22);
+ backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45);transition:transform .12s,background .15s;color:#fff;font-size:18px}
+.arz-hbtn:active{transform:scale(.92);background:rgba(255,138,61,.8)}
+.arz-hbtn svg{width:22px;height:22px}
+.arz-money-box{display:flex;flex-direction:column;align-items:flex-end;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 6px rgba(0,0,0,.9)}
+#arzMoney{font-size:18px;font-weight:900;color:#7bed9f;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.arz-id-row{display:flex;gap:10px;font-size:12px;font-weight:700;color:#dfe6e9}
+.arz-id-row b{color:#ff9a3c}
+#arzAdmTag{display:none;background:linear-gradient(135deg,#ff4757,#ff6b81);color:#fff;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.6px;margin-top:2px;box-shadow:0 2px 8px rgba(255,71,87,.5)}
+#arzAdmTag.show{display:inline-block}
+
+/* === FPS & COORDS DEBUG OVERLAY (LIKE ARIZONA) === */
+#arzStatsHud{position:fixed;left:14px;bottom:calc(180px + env(safe-area-inset-bottom));z-index:35;pointer-events:none;
+ font-size:11px;font-weight:700;color:#fff;line-height:1.35;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
+#arzStatsHud.off{display:none}
+.arz-server-badge{position:fixed;left:14px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:35;pointer-events:none;
+ background:rgba(16,18,26,.78);border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:3px 9px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.4px}
+.arz-server-badge small{display:block;font-size:8.5px;color:#ff9a3c;font-weight:600;letter-spacing:.2px}
+
+/* === SHARED ARIZONA MODAL === */
+.arz-modal{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(6,8,14,.72);backdrop-filter:blur(7px);padding:12px}
+.arz-modal.open{display:flex}
+.arz-win{width:680px;max-width:96vw;max-height:90vh;background:linear-gradient(165deg,rgba(22,25,33,.98),rgba(12,14,20,.99));
+ border:1px solid rgba(255,154,60,.28);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.08);
+ display:flex;flex-direction:column;overflow:hidden;color:#fff}
+.arz-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.08)}
+.arz-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase}
+.arz-title i{display:inline-block;width:4px;height:18px;border-radius:2px;background:linear-gradient(180deg,#ff9a3c,#e65c00)}
+.arz-close{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+ color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.arz-close:hover{background:rgba(231,76,60,.8)}
+.arz-body{padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1}
+
+/* === INVENTORY === */
+.arz-inv-stats{display:flex;align-items:center;gap:12px;font-size:12px;color:#aeb6c8;font-weight:600}
+.arz-inv-stats b{color:#ff9a3c}
+.arz-inv-body{display:flex;gap:12px;padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){.arz-inv-body{flex-direction:column}}
+.arz-equip{width:170px;flex:none;display:flex;flex-direction:column;gap:8px}
+@media(max-width:600px){.arz-equip{width:100%}}
+.arz-equip-label{font-size:10px;font-weight:700;letter-spacing:1px;color:#7f8a9e;text-transform:uppercase}
+.arz-equip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.arz-slot{aspect-ratio:1/1;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:8px;position:relative;
+ display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .12s,background .12s;overflow:hidden}
+.arz-slot:hover{border-color:rgba(255,154,60,.55);background:rgba(255,154,60,.08)}
+.arz-slot.sel{border-color:#ff9a3c;background:rgba(255,154,60,.18);box-shadow:0 0 0 1px rgba(255,154,60,.45) inset}
+.arz-slot.has{background:linear-gradient(155deg,rgba(44,52,70,.75),rgba(24,28,38,.9));border-color:rgba(255,255,255,.2)}
+.arz-slot .ico{font-size:24px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.arz-slot img.it-img{width:82%;height:82%;object-fit:contain;border-radius:6px;pointer-events:none}
+.arz-slot .cnt{position:absolute;right:4px;bottom:2px;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+.arz-slot .idtag{position:absolute;left:3px;top:2px;font-size:8px;font-weight:800;color:#ff9a3c;text-shadow:0 1px 2px #000}
+.arz-slot .lbl{position:absolute;left:4px;top:3px;font-size:8px;font-weight:700;color:#7f8a9e;text-transform:uppercase}
+.arz-grid-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.arz-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+@media(max-width:480px){.arz-grid{grid-template-columns:repeat(5,1fr)}}
+.arz-inv-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(0,0,0,.3);border-top:1px solid rgba(255,255,255,.07);min-height:66px}
+.arz-info-wrap{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+#arzSelPic{width:46px;height:46px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);display:none;align-items:center;justify-content:center;flex:none;overflow:hidden}
+#arzSelPic img{width:100%;height:100%;object-fit:contain}
+.arz-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.arz-info b{font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arz-info span{font-size:11px;color:#9aa4b8;line-height:1.3}
+.arz-acts{display:flex;gap:6px;flex:none}
+.arz-btn{padding:8px 14px;border-radius:8px;border:0;font-size:12px;font-weight:700;cursor:pointer;color:#fff;background:rgba(255,255,255,.1);transition:transform .1s,opacity .15s}
+.arz-btn:active{transform:scale(.96)}
+.arz-btn.use{background:linear-gradient(135deg,#ff9a3c,#e65c00)}
+.arz-btn.ok{background:linear-gradient(135deg,#2ecc71,#27ae60)}
+.arz-btn.drop{background:rgba(231,76,60,.25);border:1px solid rgba(231,76,60,.45);color:#ff9a92}
+.arz-btn:disabled{opacity:.35;cursor:default}
+
+/* === FULLSCREEN MAP === */
+.arz-map-win{width:760px;max-width:96vw;height:86vh;max-height:680px}
+.arz-map-wrap{position:relative;flex:1;min-height:260px;background:#0e141f;overflow:hidden;cursor:crosshair}
+#arzFullMap{width:100%;height:100%;display:block}
+.arz-map-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:rgba(0,0,0,.35);border-top:1px solid rgba(255,255,255,.08)}
+.arz-map-coords{font-size:12px;color:#aeb6c8;font-weight:600}
+.arz-map-coords b{color:#ff9a3c}
+
+/* === ADMIN MENU === */
+.arz-tabs{display:flex;gap:6px;padding:10px 14px 0;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto}
+.arz-tab{padding:8px 14px;border-radius:8px 8px 0 0;background:rgba(255,255,255,.05);color:#aeb6c8;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid transparent;border-bottom:0}
+.arz-tab.act{background:rgba(255,154,60,.18);color:#ffb36b;border-color:rgba(255,154,60,.4)}
+.arz-panel{display:none}
+.arz-panel.act{display:block}
+.arz-grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.arz-row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.arz-in{flex:1;min-width:90px;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.35);color:#fff;font-size:13px;outline:none}
+.arz-in:focus{border-color:#ff9a3c}
+.arz-card-sm{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.arz-card-sm h4{font-size:12px;color:#ff9a3c;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+
+/* === SETTINGS === */
+.arz-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.arz-set-row small{display:block;font-size:11px;color:#8e99ad;margin-top:2px}
+.arz-sw{width:46px;height:26px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;flex:none;transition:.2s}
+.arz-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.arz-sw.on{background:linear-gradient(135deg,#ff9a3c,#e65c00)}
+.arz-sw.on i{left:23px}
+
+/* === ADMIN LOGIN GATE === */
+#arzAdminGate{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
+ background:radial-gradient(120% 90% at 50% 15%,rgba(32,38,52,.94),rgba(10,12,18,.98));
+ backdrop-filter:blur(12px);font-family:'Segoe UI',Roboto,Arial,sans-serif;padding:18px}
+#arzAdminGate.show{display:flex}
+.arz-adm-card{width:380px;max-width:94vw;background:linear-gradient(165deg,rgba(26,30,40,.98),rgba(14,16,22,.99));
+ border:1px solid rgba(255,154,60,.38);border-radius:16px;padding:24px 22px;color:#fff;
+ box-shadow:0 24px 64px rgba(0,0,0,.78),0 0 32px rgba(255,138,61,.12),inset 0 1px 0 rgba(255,255,255,.1)}
+.arz-adm-hdr{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.arz-adm-hdr i{display:inline-block;width:5px;height:24px;border-radius:3px;background:linear-gradient(180deg,#ff9a3c,#e65c00)}
+.arz-adm-hdr h2{font-size:18px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.arz-adm-sub{font-size:12px;color:#9aa4b8;margin-bottom:18px;line-height:1.45}
+.arz-adm-lbl{display:block;font-size:11px;font-weight:700;letter-spacing:.8px;color:#b8c2d6;text-transform:uppercase;margin:10px 0 5px}
+.arz-adm-in{width:100%;padding:11px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.16);
+ background:rgba(0,0,0,.38);color:#fff;font-size:14px;outline:none;transition:border-color .15s}
+.arz-adm-in:focus{border-color:#ff9a3c;box-shadow:0 0 0 2px rgba(255,154,60,.2)}
+.arz-adm-err{min-height:18px;font-size:12px;color:#ff6b6b;font-weight:600;margin-top:8px}
+.arz-adm-btn{width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;
+ background:linear-gradient(135deg,#ff9a3c,#e65c00);color:#fff;font-size:14px;font-weight:800;
+ letter-spacing:.8px;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 20px rgba(230,92,0,.4)}
+.arz-adm-btn:active{transform:scale(.98)}
+</style>
+</head>
+<body>
+<canvas id="c3d"></canvas>
+<div class="pills"><div class="pill" id="wclose">✕ Закрыть</div><div class="pill" id="p3d">3D: проверяю…</div><div class="pill" id="pLua">Lua: подключение…</div></div>
+
+<!-- LEFT TOP: VITALS + MINIMAP + SETTINGS BUTTON -->
+<div id="arzLeftTop">
+ <div class="arz-vitals">
+  <div class="arz-vitem hp" title="Здоровье"><div class="fill" id="vHpFill" style="height:100%"></div><span>❤️</span></div>
+  <div class="arz-vitem ar" title="Броня"><div class="fill" id="vArFill" style="height:50%"></div><span>🛡️</span></div>
+  <div class="arz-vitem hg" title="Голод"><div class="fill" id="vHgFill" style="height:85%"></div><span>🍔</span></div>
+ </div>
+ <div class="arz-radar-col">
+  <div id="arzMinimapWrap" title="Открыть карту">
+   <canvas id="arzMinimap" width="180" height="180"></canvas>
+  </div>
+  <div class="arz-radar-btns">
+   <div class="arz-mini-btn" id="arzSettingsBtn" title="Настройки">⚙️</div>
+   <div class="arz-mini-btn adm" id="arzAdmQuickBtn" title="Админ-меню (/admin)">⚡</div>
+  </div>
+ </div>
+</div>
+
+<!-- TOP RIGHT: ARIZONA RP HUD -->
+<div id="arzHudTop">
+ <div class="arz-top-btns">
+  <div class="arz-hbtn" id="arzMapBtn" title="Карта (/gps)">🗺️</div>
+  <div class="arz-hbtn" id="arzInvBtn" title="Инвентарь">
+   <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6V5a3 3 0 0 1 6 0v1"/><rect x="4" y="6" width="16" height="14" rx="4" fill="rgba(255,138,61,0.18)"/><path d="M4 12h16"/><rect x="10" y="10.5" width="4" height="3" rx="0.8" fill="#ff8a3d" stroke="#fff" stroke-width="1.2"/></svg>
+  </div>
+ </div>
+ <div class="arz-money-box">
+  <div id="arzMoney">$ 11 747 492 443</div>
+  <div class="arz-id-row"><span>ID: <b id="arzIdVal">70</b></span><span>👥 <b id="arzOnlineVal">1</b></span></div>
+  <div id="arzAdmTag">ADMIN: dipper</div>
+ </div>
+</div>
+
+<!-- FPS / COORDS -->
+<div id="arzStatsHud">FPS: <span id="stFps">60</span><br>Pos: <span id="stPos">-9.0, 0.0, 11.0</span></div>
+<div class="arz-server-badge">MOBILE II<small>arizona-rp.com</small></div>
+
+<!-- CONTROLS -->
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="btnRun" title="Бег">
+ <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="5" r="2"/><path d="M5 17l4-3 3 2 4-5"/><path d="M9 14l-1-4 4-2 3 3h4"/><path d="M12 16l2 4"/></svg>
+ <span>Бег</span>
+</div>
+<div id="btnJump" title="Прыжок">
+ <svg viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+ <span>Прыг</span>
+</div>
+<div id="hint">джойстик слева · тяните справа — обзор · тап по чату: /admin, /give 0</div>
+
+<div id="toast"></div>
+<div id="fallback">
+ <button class="btn" data-f="inv">Инвентарь</button>
+ <button class="btn" data-f="q">Очередь</button>
+ <button class="btn" data-f="info">Инфо</button>
+</div>
+<div id="err"></div>
+
+<!-- THREE.JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="dipper-loader.js"></script>
+
+<script>
+(function(){
+"use strict";
+/* === GLOBAL ARIZONA RP STATE === */
+window.__ARZ = {
+ money: 11747492443,
+ hp: 100,
+ armor: 50,
+ hunger: 85,
+ godMode: false,
+ speedBoost: false,
+ isAdmin: false,
+ camSens: 1.0,
+ showStats: true,
+ waypoint: null, // {x, z}
+ equippedSkin: null
+};
+window.__updateArzHud = function(){
+ var m = document.getElementById("arzMoney");
+ if(m) m.textContent = "$ " + Math.floor(window.__ARZ.money).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+ var hf = document.getElementById("vHpFill"); if(hf) hf.style.height = Math.max(0,Math.min(100,window.__ARZ.hp)) + "%";
+ var af = document.getElementById("vArFill"); if(af) af.style.height = Math.max(0,Math.min(100,window.__ARZ.armor)) + "%";
+ var gf = document.getElementById("vHgFill"); if(gf) gf.style.height = Math.max(0,Math.min(100,window.__ARZ.hunger)) + "%";
+ var at = document.getElementById("arzAdmTag"); if(at) at.classList.toggle("show", !!window.__ARZ.isAdmin);
+ var aq = document.getElementById("arzAdmQuickBtn"); if(aq) aq.classList.toggle("show", !!window.__ARZ.isAdmin);
+ var sh = document.getElementById("arzStatsHud"); if(sh) sh.classList.toggle("off", !window.__ARZ.showStats);
+};
+window.__toast = function(txt){
+ var t = document.getElementById("toast");
+ if(!t) return;
+ t.textContent = String(txt);
+ t.style.opacity = "1";
+ clearTimeout(window.__toast._t);
+ window.__toast._t = setTimeout(function(){ t.style.opacity = "0"; }, 2200);
+};
+
+/* === ITEM DATABASE (WITH DIPPER SKIN ID 0) === */
+var DIPPER_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+ '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+ '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e3c72"/><stop offset="100%" stop-color="#2a5298"/></linearGradient></defs>' +
+ '<rect width="120" height="120" rx="16" fill="url(#bg)"/>' +
+ '<circle cx="60" cy="64" r="28" fill="#f3c8a2"/>' +
+ '<path d="M32 52c0-18 56-18 56 0z" fill="#4f2d18"/>' +
+ '<path d="M28 48c0-20 64-20 64 0v6H28z" fill="#1e88e5"/>' +
+ '<rect x="36" y="34" width="48" height="18" rx="6" fill="#fff"/>' +
+ '<polygon points="60,36 53,48 67,48" fill="#2196f3"/>' +
+ '<rect x="58" y="48" width="4" height="3" fill="#1565c0"/>' +
+ '<path d="M24 54h72c2 0 4 3 1 5H23c-3-2-1-5 1-5z" fill="#1565c0"/>' +
+ '<circle cx="50" cy="68" r="3.5" fill="#1b1b1b"/><circle cx="70" cy="68" r="3.5" fill="#1b1b1b"/>' +
+ '<path d="M52 80q8 6 16 0" stroke="#7a3e28" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+ '<path d="M36 96h48v24H36z" fill="#e53935"/><path d="M30 96h18v24H30zM72 96h18v24H72z" fill="#263238"/>' +
+ '<text x="60" y="16" text-anchor="middle" fill="#ffd76a" font-family="Arial" font-weight="bold" font-size="11">ID: 0 • DIPPER</text>' +
+ '</svg>'
+);
+
+window.__ITEM_DB = {
+ 0: { id: 0, name: "Скин: Диппер Пайнс", ico: "🧢", img: DIPPER_SVG, desc: "Эксклюзивный скин Диппера (Gravity Falls). Синяя кепка с ёлкой, жилетка и шорты. Нажмите «Надеть».", type: "skin", slot: "body", stackable: false },
+ 1: { id: 1, name: "Аптечка", ico: "🧰", desc: "Восстанавливает +50 HP здоровья персонажа.", type: "heal", stackable: true },
+ 2: { id: 2, name: "Бронежилет", ico: "🛡️", desc: "Полностью восстанавливает броню (100%).", type: "armor", stackable: true },
+ 3: { id: 3, name: "Ларец Диппера", ico: "🎁", desc: "Редкий ларец. При открытии даёт случайную сумму денег ($100k-$2M).", type: "case", stackable: true },
+ 4: { id: 4, name: "Чипсы", ico: "🍟", desc: "Восстанавливают +40% сытости.", type: "food", stackable: true },
+ 5: { id: 5, name: "Телефон iPhone X", ico: "📱", desc: "Смартфон для доступа к меню и GPS-карте.", type: "phone", stackable: false }
+};
+
+var W=window.__w3d=window.__w3d||{};
+var CHEST_X=-13,CHEST_Z=10;
+window.__MAP_URLS=["chunk_0_0.glb","chunk_1_0.glb","chunk_2_0.glb","chunk_0_1.glb","chunk_1_1.glb","chunk_2_1.glb","chunk_0_2.glb","chunk_1_2.glb","chunk_2_2.glb"];
+var T=window.THREE;
+function rnd(a,b){return a+Math.random()*(b-a);}
+W.anim=[];W.colliders=[];W.addCollider=function(x,z,r){W.colliders.push({x:x,z:z,r:r});};
+
+W.build=function(canvas){
+ try{
+  var renderer=new T.WebGLRenderer({canvas:canvas,antialias:true,alpha:true});
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.setClearColor(0x000000,0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  W.renderer=renderer;
+  var scene=new T.Scene();
+  scene.background=new T.Color(0xbfe3f7);
+  scene.fog=new T.Fog(0xcfe9fa,120,3000);
+  W.scene=scene;
+  var camera=new T.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0.1,9000);
+  camera.position.set(0,5,16);
+  W.camera=camera;
+  W.ambLight = new T.AmbientLight(0xffffff, 1.0);
+  scene.add(W.ambLight);
+  W.hemiLight = new T.HemisphereLight(0xe8f5ff,0x6a8f5a,1.1);
+  scene.add(W.hemiLight);
+  W.sunLight = new T.DirectionalLight(0xfff3d6,1.5);
+  W.sunLight.position.set(20,34,12);
+  scene.add(W.sunLight);
+  var sd=new T.Mesh(new T.SphereGeometry(3.2,14,10),new T.MeshBasicMaterial({color:0xfff2b0}));
+  sd.position.set(34,46,-70);scene.add(sd);
+  var clouds=new T.Group();
+  for(var ci=0;ci<5;ci++){
+   var cl=new T.Group();
+   for(var cj=0;cj<4;cj++){
+    var puff=new T.Mesh(new T.SphereGeometry(rnd(1.2,2.4),10,8),new T.MeshLambertMaterial({color:0xffffff}));
+    puff.position.set(rnd(-3,3),rnd(-0.5,0.8),rnd(-1.5,1.5));
+    cl.add(puff);
+   }
+   cl.position.set(rnd(-60,60),rnd(16,26),rnd(-70,-20));
+   clouds.add(cl);
+  }
+  scene.add(clouds);
+  loadMap();
+  window.addEventListener("resize",function(){
+   camera.aspect=window.innerWidth/window.innerHeight;
+   camera.updateProjectionMatrix();
+   renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+  return true;
+ }catch(e){W.err=String(e);return false;}
+};
+
+W.setTimeOfDay = function(mode){
+ if(!W.scene) return;
+ if(mode==="day"){
+  W.scene.background = new T.Color(0xbfe3f7);
+  W.scene.fog = new T.Fog(0xcfe9fa,120,3000);
+  if(W.ambLight) W.ambLight.intensity = 1.0;
+  if(W.sunLight) { W.sunLight.intensity = 1.5; W.sunLight.color.setHex(0xfff3d6); }
+ } else if(mode==="sunset"){
+  W.scene.background = new T.Color(0xff9f68);
+  W.scene.fog = new T.Fog(0xf08c5c,90,2200);
+  if(W.ambLight) W.ambLight.intensity = 0.75;
+  if(W.sunLight) { W.sunLight.intensity = 1.4; W.sunLight.color.setHex(0xffb36b); }
+ } else if(mode==="night"){
+  W.scene.background = new T.Color(0x0b132b);
+  W.scene.fog = new T.Fog(0x111a33,70,1800);
+  if(W.ambLight) W.ambLight.intensity = 0.35;
+  if(W.sunLight) { W.sunLight.intensity = 0.5; W.sunLight.color.setHex(0x9bb8ff); }
+ }
+ if(window.__mpSysMsg) window.__mpSysMsg("Время суток изменено: " + mode);
+};
+
+function loadMap(){
+ var A = T;
+ var urls = window.__MAP_URLS || [];
+ function setPill(t){
+  try{
+   if(typeof window.__mpSysMsg === "function"){ window.__mpSysMsg(t); }
+   else { window.__mpSysQueue = window.__mpSysQueue || []; window.__mpSysQueue.push(t); }
+  }catch(e){}
+ }
+ if(!urls.length){ setPill("3D: список чанков пуст"); return; }
+ var loader = new A.GLTFLoader();
+ try{
+  var draco = new A.DRACOLoader();
+  draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+  loader.setDRACOLoader(draco);
+ }catch(e){}
+ var group = new A.Group();
+ W.scene.add(group);
+ var i = 0;
+ function next(){
+  if(i >= urls.length){ try{ buildHeightGrid(group); }catch(e){} setPill("мир активен"); return; }
+  var u = urls[i];
+  setPill("3D: чанк " + (i + 1) + "/" + urls.length + " ...");
+  loader.load(u, function(g){
+   var root = g.scene || g;
+   while(root.children.length){ group.add(root.children[0]); }
+   i++;
+   setTimeout(next, 0);
+  }, undefined, function(e){
+   setPill("3D: ошибка загрузки " + u);
+  });
+ }
+ next();
+}
+
+var G_N=256,G_SZ=3450;
+function buildHeightGrid(root){
+ root.updateMatrixWorld(true);
+ var g=new Float32Array(G_N*G_N);
+ for(var i=0;i<g.length;i++)g[i]=NaN;
+ var v=new T.Vector3();
+ root.traverse(function(o){
+  if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;
+  var pa=o.geometry.attributes.position,step=Math.max(1,Math.floor(pa.count/(G_N*G_N*4)));
+  for(var i=0;i<pa.count;i+=step){
+   v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld);
+   var gx=Math.floor((v.x+G_SZ/2)/G_SZ*G_N),gz=Math.floor((v.z+G_SZ/2)/G_SZ*G_N);
+   if(gx<0||gx>=G_N||gz<0||gz>=G_N)continue;
+   var k=gz*G_N+gx;
+   if(isNaN(g[k])||v.y>g[k])g[k]=v.y;
+  }
+ });
+ W.groundGrid=g;
+}
+W.groundAt=function(x,z){
+ if(!W.groundGrid)return 0;
+ var fx=(x+G_SZ/2)/G_SZ*G_N,fz=(z+G_SZ/2)/G_SZ*G_N;
+ var x0=Math.floor(fx),z0=Math.floor(fz);
+ if(x0<0||x0>=G_N-1||z0<0||z0>=G_N-1)return 0;
+ var g=W.groundGrid,k=z0*G_N+x0;
+ var a=g[k],b=g[k+1],c=g[k+G_N],d=g[k+G_N+1];
+ if(isNaN(a))a=0;if(isNaN(b))b=a;if(isNaN(c))c=a;if(isNaN(d))d=a;
+ var tx=fx-x0,tz=fz-z0;
+ return (a*(1-tx)+b*tx)*(1-tz)+(c*(1-tx)+d*tx)*tz;
+};
+W.animateDecor=function(dt,t){
+ if(W.spin)W.spin.rotation.y+=dt*0.3;
+ if(W.sign){W.sign.position.y=3.7+Math.sin(t*1.4)*0.12;if(W.camera)W.sign.lookAt(W.camera.position);}
+ for(var a=W.anim.length-1;a>=0;a--){
+  var an=W.anim[a];
+  an.life-=dt;
+  if(an.life<=0){if(an.end)an.end();W.anim.splice(a,1);}
+  else if(an.up)an.up(dt);
+ }
+};
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+var W=window.__w3d;
+var T=window.THREE;
+var PILLS={d:null,l:null};
+var panels=[];
+var player={x:-9,y:0,z:11,ang:Math.PI,spd:0,vy:0,ground:true,walk:0};
+window.__player = player;
+var camYaw=0,camPitch=0.42;
+var joy={x:0,y:0};
+var kb={};
+var focus=null,flyT=0,opened=false;
+var clock=null;
+var charG=null,limbs=null,charModel=null,charMixer=null,charFallback=null,CHAR_TURN=0,CHAR_LIFT=0,CHAR_WALK_SPEED=1.0,CHAR_WALK_STOP=2.2;
+var animClips={}, animActions={}, activeAction=null, currentClipName="", isJumping=false, jumpHold=false, jumpListener=null, jumpFallbackTimer=0;
+
+window.__mh3d=window.__mh3d||{};
+window.__mh3d.onSheetClosed=function(){focus=null;opened=false;flyT=0;};
+window.__tpTo = function(x, z){
+ player.x = Number(x) || 0;
+ player.z = Number(z) || 0;
+ var gy = W.groundAt ? W.groundAt(player.x, player.z) : 0;
+ if(!isFinite(gy)) gy = 0;
+ player.y = gy + 0.5;
+ player.vy = 0;
+ player.ground = false;
+ if(window.__toast) window.__toast("Телепорт: X=" + player.x.toFixed(1) + ", Z=" + player.z.toFixed(1));
+};
+
+var PDEF=[
+ {key:"inv",title:"ИНВЕНТАРЬ",col:0x3f7bff},
+ {key:"q",title:"ОЧЕРЕДЬ",col:0x9b5cff},
+ {key:"info",title:"ИНФО",col:0x1fae5a}
+];
+
+function boot(){
+ PILLS.d=document.getElementById("p3d");
+ PILLS.l=document.getElementById("pLua");
+ var tries=0;
+ (function wait(){
+  if(window.THREE){start();}
+  else if(tries++<40){setTimeout(wait,200);}
+  else fail("three.js не загрузился");
+ })();
+}
+function fail(msg){
+ if(PILLS.d){PILLS.d.textContent="3D: недоступна";PILLS.d.className="pill warn";}
+ var e=document.getElementById("err");
+ if(e){e.textContent="3D не запустился: "+msg;e.style.display="block";}
+}
+var tries0=0;
+function start(){
+ var cv0=document.getElementById("c3d");
+ try{
+  if((!cv0||((cv0.clientWidth||0)<10||(cv0.clientHeight||0)<10))&&tries0<50){tries0++;setTimeout(start,100);return;}
+  var ok=W.build(cv0);
+  if(!ok)throw new Error(W.err||"сцена");
+  buildPanels();
+  buildCharacter();
+  bindInput();
+  clock=new T.Clock();
+  window.__updateArzHud();
+  loop();
+ }catch(e){fail(e&&e.message?e.message:String(e));}
+}
+
+function buildPanels(){
+ var PANEL_POS=[[-12,7],[-7,7],[-2,7]];
+ for(var i=0;i<PDEF.length;i++){
+  var d=PDEF[i];
+  var g=new T.Group();
+  var px=PANEL_POS[i][0],pz=PANEL_POS[i][1];
+  var board=new T.Mesh(new T.BoxGeometry(3.7,2.3,0.14),new T.MeshLambertMaterial({color:0x0d1830}));
+  board.position.y=1.9;
+  var frame=new T.Mesh(new T.BoxGeometry(3.86,2.46,0.08),new T.MeshLambertMaterial({color:d.col}));
+  frame.position.set(0,1.9,-0.02);
+  g.add(frame,board);
+  g.position.set(px,0,pz);
+  W.scene.add(g);
+  W.addCollider(px,pz,1.2);
+  panels.push({g:g,board:board,def:d,pos:new T.Vector3(px,1.9,pz)});
+ }
+}
+
+function buildCharacter(){
+ charG=new T.Group();
+ var skin=new T.MeshLambertMaterial({color:0xf0c8a0});
+ var jacket=new T.MeshLambertMaterial({color:0x2f6bff});
+ var pants=new T.MeshLambertMaterial({color:0x24345c});
+ var bootM=new T.MeshLambertMaterial({color:0x1a2233});
+ var head=new T.Mesh(new T.SphereGeometry(0.34,14,12),skin);
+ head.position.y=1.62;charG.add(head);
+ var torso=new T.Mesh(new T.BoxGeometry(0.62,0.75,0.36),jacket);
+ torso.position.y=1.05;charG.add(torso);
+ limbs={};
+ ["L","R"].forEach(function(side){
+  var sgn=side==="L"?-1:1;
+  var shoulder=new T.Group();shoulder.position.set(sgn*0.38,1.32,0);
+  var up=new T.Mesh(new T.CylinderGeometry(0.09,0.1,0.46,8),jacket);up.position.y=-0.28;shoulder.add(up);
+  var elbow=new T.Group();elbow.position.y=-0.56;
+  var fore=new T.Mesh(new T.CylinderGeometry(0.075,0.075,0.36,8),skin);fore.position.y=-0.18;elbow.add(fore);
+  shoulder.add(elbow);charG.add(shoulder);
+  limbs["arm"+side]=shoulder;limbs["elbow"+side]=elbow;
+  var hip=new T.Group();hip.position.set(sgn*0.16,0.68,0);
+  var thigh=new T.Mesh(new T.CylinderGeometry(0.11,0.1,0.42,8),pants);thigh.position.y=-0.21;hip.add(thigh);
+  var knee=new T.Group();knee.position.y=-0.44;
+  var shin=new T.Mesh(new T.CylinderGeometry(0.09,0.09,0.36,8),pants);shin.position.y=-0.18;knee.add(shin);
+  var boot=new T.Mesh(new T.BoxGeometry(0.18,0.14,0.34),bootM);boot.position.set(0,-0.4,0.06);knee.add(boot);
+  hip.add(knee);charG.add(hip);
+  limbs["leg"+side]=hip;limbs["knee"+side]=knee;
+ });
+ var sh=new T.Mesh(new T.CircleGeometry(0.55,16),new T.MeshBasicMaterial({color:0x0a2818,transparent:true,opacity:0.3}));
+ sh.rotation.x=-Math.PI/2;sh.position.y=0.02;W.scene.add(sh);W.shadow=sh;
+ var initGy=W.groundAt?W.groundAt(player.x,player.z):0;
+ player.y=initGy;
+ charG.position.set(player.x,player.y+CHAR_LIFT,player.z);
+ W.scene.add(charG);
+ charFallback=charG.children.slice();
+ try{loadCharModel();}catch(e){}
+}
+
+function fadeToClip(name, duration){
+ if(isJumping||!charMixer)return;
+ var clip=animClips[name]; if(!clip)return;
+ if(currentClipName===name&&activeAction&&activeAction.isRunning())return;
+ var prevAction=activeAction;
+ var newAction=animActions[name]||charMixer.clipAction(clip);
+ animActions[name]=newAction;
+ newAction.setLoop(T.LoopRepeat,Infinity);
+ newAction.clampWhenFinished=false; newAction.enabled=true;
+ currentClipName=name; activeAction=newAction;
+ if(prevAction&&prevAction!==activeAction) prevAction.fadeOut(duration||0.16);
+ activeAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(duration||0.16).play();
+}
+function finishJumpAnim(moving,spd){
+ if(!isJumping&&!jumpHold)return;
+ isJumping=false; jumpHold=false; jumpFallbackTimer=0;
+ if(jumpListener&&charMixer){charMixer.removeEventListener("finished",jumpListener);jumpListener=null;}
+ var nextName="Idle"; if(moving) nextName=spd>2.05?"Run":"Walk";
+ currentClipName=""; fadeToClip(nextName,0.14);
+}
+function playJumpOnce(){
+ if(!charMixer||!animClips["Jump"]){isJumping=false;jumpHold=false;return;}
+ if(jumpListener&&charMixer){charMixer.removeEventListener("finished",jumpListener);jumpListener=null;}
+ isJumping=true; jumpHold=false;
+ jumpFallbackTimer=Math.max(0.4,(animClips["Jump"].duration||0.8)+0.25);
+ var jumpAction=animActions["Jump"]||charMixer.clipAction(animClips["Jump"]);
+ animActions["Jump"]=jumpAction;
+ jumpAction.setLoop(T.LoopOnce,1); jumpAction.clampWhenFinished=true; jumpAction.enabled=true;
+ if(activeAction&&activeAction!==jumpAction) activeAction.fadeOut(0.1);
+ jumpAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(0.1).play();
+ activeAction=jumpAction; currentClipName="Jump";
+ jumpListener=function(e){
+  if(e.action===jumpAction){
+   if(charMixer)charMixer.removeEventListener("finished",jumpListener);
+   jumpListener=null; jumpHold=true;
+   if(player.ground) finishJumpAnim(player.spd>0.2,player.spd);
+  }
+ };
+ charMixer.addEventListener("finished",jumpListener);
+}
+function loadCharModel(){
+ if(!window.DipperLoader||!charG)return;
+ window.DipperLoader.load({url:"dipper.glb"}).then(function(asset){
+  if(!charG)return;
+  var inst=window.DipperLoader.createInstance(asset,{turn:CHAR_TURN,height:0.0089});
+  if(!inst)return;
+  charG.add(inst.wrap); charModel=inst.wrap; charMixer=inst.mixer;
+  animClips=inst.clips; animActions=inst.actions;
+  for(var i2=0;i2<charFallback.length;i2++) charFallback[i2].visible=false;
+  isJumping=false; jumpHold=false; currentClipName=""; fadeToClip("Idle",0.05);
+ }).catch(function(){});
+}
+
+function bindInput(){
+ window.addEventListener("keydown",function(e){kb[e.code]=true;});
+ window.addEventListener("keyup",function(e){kb[e.code]=false;});
+ var jEl=document.getElementById("joy"),knob=document.getElementById("joyKnob");
+ var jid=null,jcx=0,jcy=0;
+ function jSet(cx,cy){
+  var r=52,dx=cx-jcx,dy=cy-jcy,len=Math.hypot(dx,dy);
+  if(len>r){dx*=r/len;dy*=r/len;}
+  knob.style.transform="translate("+dx+"px,"+dy+"px)";
+  joy.x=dx/r; joy.y=dy/r;
+ }
+ jEl.addEventListener("pointerdown",function(e){
+  jid=e.pointerId; var rc=jEl.getBoundingClientRect();
+  jcx=rc.left+rc.width/2; jcy=rc.top+rc.height/2;
+  jSet(e.clientX,e.clientY); jEl.setPointerCapture(e.pointerId);
+ });
+ jEl.addEventListener("pointermove",function(e){if(e.pointerId===jid)jSet(e.clientX,e.clientY);});
+ function jEnd(e){if(e.pointerId===jid){jid=null;joy.x=0;joy.y=0;knob.style.transform="translate(0,0)";}}
+ jEl.addEventListener("pointerup",jEnd); jEl.addEventListener("pointercancel",jEnd);
+
+ var cv=document.getElementById("c3d");
+ var look={id:null,x:0,y:0,moved:false};
+ cv.addEventListener("pointerdown",function(e){
+  if(look.id!==null)return;
+  look.id=e.pointerId; look.x=e.clientX; look.y=e.clientY; look.moved=false;
+  cv.setPointerCapture(e.pointerId);
+ });
+ cv.addEventListener("pointermove",function(e){
+  if(e.pointerId!==look.id)return;
+  var dx=e.clientX-look.x,dy=e.clientY-look.y;
+  if(Math.abs(dx)+Math.abs(dy)>8) look.moved=true;
+  var sens = window.__ARZ.camSens || 1.0;
+  camYaw -= dx*0.006*sens;
+  camPitch = Math.max(0.08,Math.min(1.15,camPitch+dy*0.004*sens));
+  look.x=e.clientX; look.y=e.clientY;
+ });
+ cv.addEventListener("pointerup",function(e){
+  if(e.pointerId!==look.id)return;
+  cv.releasePointerCapture(e.pointerId);
+  if(!look.moved) tap(e.clientX,e.clientY);
+  look.id=null;
+ });
+ cv.addEventListener("pointercancel",function(e){if(e.pointerId===look.id)look.id=null;});
+
+ var btnJump=document.getElementById("btnJump");
+ if(btnJump) btnJump.addEventListener("pointerdown",function(e){
+  e.stopPropagation();
+  if(player.ground){player.vy=7.4;player.ground=false;playJumpOnce();}
+ });
+ var runMode=false; window.__runMode=false;
+ var btnRun=document.getElementById("btnRun");
+ if(btnRun) btnRun.addEventListener("pointerdown",function(e){
+  e.stopPropagation();
+  runMode=!runMode; window.__runMode=runMode;
+  btnRun.classList.toggle("on",runMode);
+ });
+}
+
+var raycaster=null,pointerV=null;
+function tap(x,y){
+ if(!raycaster){raycaster=new T.Raycaster();pointerV=new T.Vector2();}
+ pointerV.x=(x/window.innerWidth)*2-1;
+ pointerV.y=-(y/window.innerHeight)*2+1;
+ raycaster.setFromCamera(pointerV,W.camera);
+ var meshes=[];
+ for(var i=0;i<panels.length;i++) meshes.push(panels[i].board);
+ var hits=raycaster.intersectObjects(meshes,false);
+ if(!hits.length)return;
+ var par=hits[0].object.parent;
+ if(!par)return;
+ var dx=Math.hypot(player.x-par.position.x,player.z-par.position.z);
+ if(dx>7){window.__toast("Подойдите ближе к панели");return;}
+ for(var p=0;p<panels.length;p++){
+  if(panels[p].g===par){
+   if(window.__mhUI&&window.__mhUI.open) window.__mhUI.open();
+   return;
+  }
+ }
+}
+
+/* === MULTIPLAYER v2 === */
+var MP_URL="wss://dipper-server.onrender.com/ws";
+var MP={ws:null,id:null,nick:null,players:{},backoff:1,sendT:0,init:false,count:0,state:"con",src:null,clip:null,loading:false,upT:0,chatOpen:false,lastChat:0};
+window.__MP = MP;
+function __mpEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function __mpInit(){
+ MP.init=true;
+ try{MP.id=localStorage.getItem("dl_mp_id")||("p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));localStorage.setItem("dl_mp_id",MP.id);}catch(e){MP.id="p"+Date.now().toString(36);}
+ try{MP.nick=localStorage.getItem("dl_mp_nick")||("Гость-"+MP.id.slice(1,4));}catch(e){}
+ try{__mpBuildChat();}catch(e){}
+ try{__mpConnect();}catch(e){}
+ try{__mpLoadSrc();}catch(e){}
+}
+function __mpConnect(){
+ try{MP.ws=new WebSocket(MP_URL);}catch(e){return;}
+ MP.ws.onopen=function(){MP.backoff=1;MP.state="on";
+  try{MP.ws.send(JSON.stringify({t:"hi",id:MP.id,nick:MP.nick}));}catch(e){}
+  try{MP.ws.send(JSON.stringify({t:"nk",n:MP.nick}));}catch(e){}};
+ MP.ws.onmessage=function(ev){var m;try{m=JSON.parse(ev.data);}catch(e){return;}
+  if(m.t==="n"){MP.count=m.n|0;MP.state="on";var ov=document.getElementById("arzOnlineVal");if(ov)ov.textContent=MP.count||1;}
+  else if(m.t==="s"){try{__mpSnap(m.l||[]);}catch(e){}}
+  else if(m.t==="c"){try{__mpChatPush(String(m.k||"Игрок"),String(m.m||""));}catch(e){}}
+  else if(m.t==="o"){try{__mpChatPush(null,"• "+String(m.k||"игрок")+" открыл ларец",true);}catch(e){}}
+ };
+ MP.ws.onclose=function(){try{for(var id in MP.players)__mpRemove(id);}catch(e){}
+  MP.count=0;MP.state="off";
+  setTimeout(__mpConnect,Math.min(15000,1000*MP.backoff));MP.backoff=Math.min(16,MP.backoff*2);};
+}
+function __mpNick(n){
+ n=String(n||"").trim().slice(0,24);
+ if(!n)return;
+ MP.nick=n;
+ try{localStorage.setItem("dl_mp_nick",n);}catch(e){}
+ if(MP.ws&&MP.ws.readyState===1) try{MP.ws.send(JSON.stringify({t:"nk",n:n}));}catch(e){}
+}
+window.__mpNick=__mpNick;
+function __mpLoadSrc(){
+ if(MP.src||MP.loading||!window.DipperLoader)return;
+ MP.loading=true;
+ window.DipperLoader.load({url:"dipper.glb"}).then(function(asset){
+  MP.loading=false;
+  if(asset&&asset.scene){MP.src=asset.scene;MP.clips=asset.clips||{};MP.clip=MP.clips.Idle||MP.clips.Walk||null;}
+ }).catch(function(){MP.loading=false;});
+}
+function __mpAddName(g,nick){
+ try{var cnv=document.createElement("canvas");cnv.width=512;cnv.height=96;var cx=cnv.getContext("2d");
+  var nm=String(nick||"Игрок").slice(0,20);
+  cx.font="bold 44px sans-serif";cx.textAlign="center";cx.textBaseline="middle";
+  cx.lineWidth=8;cx.strokeStyle="rgba(0,0,0,0.85)";cx.strokeText(nm,256,48);
+  cx.fillStyle="#ffffff";cx.fillText(nm,256,48);
+  var sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cnv),depthTest:false}));
+  sp.scale.set(1.6,0.3,1);sp.position.y=1.7;sp.__nm=true;g.add(sp);return sp;}catch(e){return null;}
+}
+function __mpAdd(id,nick){
+ if(!id||MP.players[id]||Object.keys(MP.players).length>24)return;
+ var g=new T.Group(),mix=null,clipA=null;
+ var hue=0;for(var i=0;i<id.length;i++)hue=(hue*31+id.charCodeAt(i))%360;
+ var mat=new T.MeshLambertMaterial({color:0xffffff});mat.color.setHSL(hue/360,0.55,0.55);
+ var body=new T.Mesh(new T.CylinderGeometry(0.17,0.2,0.5,10),mat);body.position.y=0.68;g.add(body);
+ var head=new T.Mesh(new T.SphereGeometry(0.16,12,10),new T.MeshLambertMaterial({color:0xf2c9a0}));head.position.y=1.12;g.add(head);
+ __mpAddName(g,nick);
+ g.position.set(player.x,player.y,player.z);W.scene.add(g);
+ MP.players[id]={g:g,tx:player.x,tz:player.z,ta:0,ang:0,act:0,last:performance.now(),mix:mix,act2:clipA,nick:String(nick||"Игрок"),h:0};
+}
+function __mpRemove(id){var p=MP.players[id];if(!p)return;try{W.scene.remove(p.g);}catch(e){}delete MP.players[id];}
+function __mpSnap(list){
+ if(!MP.init)return;
+ var now=performance.now(),seen={};
+ for(var i=0;i<list.length;i++){
+  var e=list[i];if(!e||e.length<6)continue;
+  var id=String(e[0]); if(id===MP.id)continue; seen[id]=1;
+  if(!MP.players[id])__mpAdd(id,String(e[1]||"Игрок"));
+  var p=MP.players[id]; if(!p)continue;
+  p.tx=+e[2];p.tz=+e[3];p.ta=+e[4];p.act=+e[5]|0;p.last=now;
+ }
+ for(var id2 in MP.players) if(!seen[id2]) __mpRemove(id2);
+}
+function __mpUpdate(dt,moving){
+ if(!MP.init){try{__mpInit();}catch(e){return;}}
+ var now=performance.now();
+ for(var id in MP.players){
+  var p=MP.players[id];
+  if(now-p.last>25000){__mpRemove(id);continue;}
+  var k=Math.min(1,dt*10);
+  p.g.position.x+=(p.tx-p.g.position.x)*k;
+  p.g.position.z+=(p.tz-p.g.position.z)*k;
+  var dAng=p.ta-p.ang;while(dAng>Math.PI)dAng-=2*Math.PI;while(dAng<-Math.PI)dAng+=2*Math.PI;p.ang+=dAng*k;p.g.rotation.y=p.ang;
+  p.g.position.y=W.groundAt?W.groundAt(p.g.position.x,p.g.position.z):0;
+ }
+ if(MP.ws&&MP.ws.readyState===1){
+  MP.sendT-=dt;
+  if(MP.sendT<=0){MP.sendT=0.1;var a=moving?1:(player.ground?0:2);
+   try{MP.ws.send(JSON.stringify({t:"p",x:+player.x.toFixed(2),z:+player.z.toFixed(2),g:+player.ang.toFixed(3),a:a}));}catch(e){}}
+ }
+}
+
+function __mpChatTime(){
+ var n=new Date();
+ return "["+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")+":"+String(n.getSeconds()).padStart(2,"0")+"]";
+}
+function __mpBuildChat(){
+ var wrap=document.createElement("div");
+ wrap.id="arzChatWrap";
+ wrap.innerHTML='<div id="mpChatList"></div><div id="arzChatBar"><input id="mpChatIn" maxlength="120" placeholder="Сообщение или /admin, /give 0, /help"><div id="mpChatSend">Отпр.</div><div id="mpChatX">✕</div></div>';
+ document.body.appendChild(wrap);
+ MP.chatList=wrap.querySelector("#mpChatList");
+ MP.chatInput=wrap.querySelector("#mpChatIn");
+ var bar=wrap.querySelector("#arzChatBar");
+ function setOpen(v){
+  MP.chatOpen=v; bar.classList.toggle("open",v);
+  if(v){MP.chatList.scrollTop=MP.chatList.scrollHeight;setTimeout(function(){try{MP.chatInput.focus();}catch(e){}},60);}
+  else{try{MP.chatInput.blur();}catch(e){}}
+ }
+ wrap.addEventListener("pointerdown",function(e){
+  if(e.target&&(e.target.id==="mpChatX"||e.target.id==="mpChatSend"||e.target.id==="mpChatIn"))return;
+  e.stopPropagation(); if(!MP.chatOpen) setOpen(true);
+ });
+ window.__mpSysMsg=function(msg,isAdm){__mpChatPush(null,String(msg),true,isAdm);};
+ if(window.__mpSysQueue&&window.__mpSysQueue.length){
+  while(window.__mpSysQueue.length) __mpChatPush(null,String(window.__mpSysQueue.shift()),true);
+ }
+ wrap.querySelector("#mpChatX").addEventListener("pointerdown",function(e){e.stopPropagation();e.preventDefault();setOpen(false);});
+ bar.addEventListener("pointerdown",function(e){e.stopPropagation();});
+ function doSend(){
+  var v=String(MP.chatInput.value||"").trim().slice(0,120);
+  if(!v)return; MP.chatInput.value="";
+  if(v[0]==="/") __handleCommand(v);
+  else __mpChatSend(v);
+  setOpen(false);
+ }
+ wrap.querySelector("#mpChatSend").addEventListener("pointerdown",function(e){e.stopPropagation();e.preventDefault();doSend();});
+ MP.chatInput.addEventListener("keydown",function(e){
+  e.stopPropagation();
+  if(e.key==="Enter") doSend();
+  else if(e.key==="Escape") setOpen(false);
+ });
+ MP.chatInput.addEventListener("pointerdown",function(e){e.stopPropagation();});
+ window.addEventListener("keydown",function(e){
+  if((e.key==="t"||e.key==="T"||e.key==="е"||e.key==="Е")&&!MP.chatOpen&&document.activeElement.tagName!=="INPUT"){
+   e.preventDefault(); setOpen(true);
+  }
+ });
+}
+function __mpChatPush(nick,text,sys,isAdm){
+ if(!MP.chatList)return;
+ var d=document.createElement("div"); d.className="arz-msg";
+ var ts='<span class="arz-ts">'+__mpChatTime()+'</span>';
+ if(isAdm){
+  d.innerHTML=ts+'<span class="arz-adm">'+__mpEsc(text)+'</span>';
+ }else if(sys){
+  d.innerHTML=ts+'<span class="arz-sys">'+__mpEsc(text)+'</span>';
+ }else{
+  var s=String(nick||"Игрок"),hue=0;
+  for(var i=0;i<s.length;i++) hue=(hue*31+s.charCodeAt(i))%360;
+  d.innerHTML=ts+'<span style="color:hsl('+hue+',80%,68%)">'+__mpEsc(s)+'</span>: '+__mpEsc(text);
+ }
+ MP.chatList.appendChild(d);
+ while(MP.chatList.children.length>45) MP.chatList.removeChild(MP.chatList.firstChild);
+ MP.chatList.scrollTop=MP.chatList.scrollHeight;
+}
+function __mpChatSend(v){
+ if(MP.ws&&MP.ws.readyState===1){
+  try{MP.ws.send(JSON.stringify({t:"c",m:v}));}catch(e){}
+ }else{
+  __mpChatPush(MP.nick||"Вы",v,false);
+ }
+}
+
+/* === ARIZONA RP CHAT COMMANDS === */
+function __handleCommand(raw){
+ var parts = raw.trim().split(/\s+/);
+ var cmd = parts[0].toLowerCase();
+ if(cmd==="/admin"){
+  if(!window.__ARZ.isAdmin){
+   __mpChatPush(null,"[Ошибка] У вас нет прав администратора!",true);
+   return;
+  }
+  if(window.__openAdminMenu) window.__openAdminMenu();
+ } else if(cmd==="/give"){
+  var id = parseInt(parts[1],10);
+  var cnt = Math.max(1, parseInt(parts[2],10) || 1);
+  if(isNaN(id) || !window.__ITEM_DB[id]){
+   __mpChatPush(null,"[Система] Использование: /give <id> [кол-во]. Доступные ID: 0 (Скин Диппера), 1..5",true);
+   return;
+  }
+  if(window.__giveItem){
+   window.__giveItem(id, cnt);
+   __mpChatPush(null,"[Инвентарь] Вы получили: "+window.__ITEM_DB[id].name+" (ID: "+id+") ×"+cnt,true);
+  }
+ } else if(cmd==="/tp"){
+  if(!window.__ARZ.isAdmin){ __mpChatPush(null,"[Ошибка] Только для администраторов!",true); return; }
+  var tx = parseFloat(parts[1]), tz = parseFloat(parts[2]);
+  if(isNaN(tx)||isNaN(tz)){ __mpChatPush(null,"[Система] Использование: /tp <x> <z>",true); return; }
+  window.__tpTo(tx, tz);
+  __mpChatPush(null,"[A] Телепорт на "+tx.toFixed(1)+", "+tz.toFixed(1),true,true);
+ } else if(cmd==="/heal"){
+  window.__ARZ.hp=100; window.__ARZ.armor=100; window.__ARZ.hunger=100; window.__updateArzHud();
+  __mpChatPush(null,"[Система] Здоровье, броня и сытость восстановлены!",true);
+ } else if(cmd==="/gps"){
+  if(window.__openMap) window.__openMap();
+ } else if(cmd==="/stats"){
+  __mpChatPush(null,"[Статистика] Ник: "+(MP.nick||"Гость")+" | Деньги: $"+Math.floor(window.__ARZ.money)+" | HP: "+window.__ARZ.hp+" | Admin: "+(window.__ARZ.isAdmin?"Да":"Нет"),true);
+ } else if(cmd==="/clear"){
+  if(MP.chatList) MP.chatList.innerHTML="";
+ } else if(cmd==="/help"){
+  __mpChatPush(null,"[Команды] /admin — админ-меню | /give 0 — скин Диппера | /gps — карта | /heal — хил | /stats — статы | /tp x z — телепорт | /clear — очистить чат",true);
+ } else {
+  __mpChatPush(null,"[Ошибка] Неизвестная команда "+cmd+". Введите /help",true);
+ }
+}
+
+/* === LOOP === */
+var fpsFrames=0, fpsLast=performance.now();
+function loop(){
+ requestAnimationFrame(loop);
+ var dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+ fpsFrames++;
+ var now=performance.now();
+ if(now-fpsLast>=500){
+  var fpsEl=document.getElementById("stFps");
+  if(fpsEl) fpsEl.textContent=Math.round((fpsFrames*1000)/(now-fpsLast));
+  fpsFrames=0; fpsLast=now;
+  var posEl=document.getElementById("stPos");
+  if(posEl) posEl.textContent=player.x.toFixed(1)+", "+player.y.toFixed(1)+", "+player.z.toFixed(1);
+ }
+
+ var moving=false;
+ if(!focus){
+  var jx=joy.x,jy=joy.y;
+  if(Math.abs(jx)<0.01&&Math.abs(jy)<0.01){
+   jx=(kb.KeyD?1:0)-(kb.KeyA?1:0);
+   jy=(kb.KeyW?1:0)-(kb.KeyS?1:0);
+  }
+  var mag=Math.min(1,Math.hypot(jx,jy));
+  var mult = window.__ARZ.speedBoost ? 2.6 : 1.0;
+  var target=mag*(window.__runMode?4.8:3.0)*mult;
+  player.spd+=(target-player.spd)*Math.min(1,dt*7);
+  if(mag>0.06){
+   var dir=Math.atan2(jx,-jy);
+   var want=camYaw+Math.PI-dir;
+   var diff=want-player.ang;
+   while(diff>Math.PI)diff-=Math.PI*2;
+   while(diff<-Math.PI)diff+=Math.PI*2;
+   player.ang+=diff*Math.min(1,dt*9);
+   player.x+=Math.sin(player.ang)*player.spd*dt;
+   player.z+=Math.cos(player.ang)*player.spd*dt;
+   var pr=Math.hypot(player.x,player.z);
+   if(pr>1600){player.x*=1600/pr;player.z*=1600/pr;}
+   moving=true;
+  } else if(player.spd<0.05) player.spd=0;
+
+  var gy=W.groundAt?W.groundAt(player.x,player.z):0;
+  if(!isFinite(gy))gy=0;
+  if(player.ground){
+   if(Math.abs(player.y-gy)>0.35&&player.y>gy+0.35) player.ground=false;
+   else{player.y=gy;player.vy=0;}
+  }
+  if(!player.ground){
+   player.vy-=21*dt; player.y+=player.vy*dt;
+   if(player.y<=gy){player.y=gy;player.vy=0;player.ground=true;finishJumpAnim(moving,player.spd);}
+  }
+ }
+
+ if(charG){
+  charG.position.set(player.x,player.y+CHAR_LIFT,player.z);
+  charG.rotation.y=player.ang;
+  player.walk+=dt*(moving?player.spd*2.2:2);
+  if(charModel&&charMixer){
+   charMixer.update(dt);
+   if(isJumping&&jumpFallbackTimer>0){
+    jumpFallbackTimer-=dt;
+    if(jumpFallbackTimer<=0&&player.ground) finishJumpAnim(moving,player.spd);
+   }
+   if(!isJumping){
+    var targetAnim="Idle";
+    if(moving) targetAnim=(currentClipName==="Run"?player.spd>1.7:player.spd>2.2)?"Run":"Walk";
+    fadeToClip(targetAnim,0.18);
+   }
+  } else if(limbs){
+   var sw=moving?Math.sin(player.walk)*0.65:0,air=!player.ground;
+   limbs.armL.rotation.x=air?-2.4:sw; limbs.armR.rotation.x=air?-2.4:-sw;
+   limbs.legL.rotation.x=air?-0.9:-sw; limbs.legR.rotation.x=air?-0.9:sw;
+  }
+ }
+ if(W.shadow) W.shadow.position.set(player.x,(W.groundAt?W.groundAt(player.x,player.z):0)+0.02,player.z);
+ try{__mpUpdate(dt,moving);}catch(e){}
+ try{if(window.__drawMinimap) window.__drawMinimap();}catch(e){}
+ try{if(W.animateDecor) W.animateDecor(dt,t);}catch(e){}
+
+ var cd=7.2,ch=2.4+2.6*Math.sin(camPitch);
+ W.camera.position.set(player.x+Math.sin(camYaw)*cd, player.y+ch, player.z+Math.cos(camYaw)*cd);
+ W.camera.lookAt(new T.Vector3(player.x,player.y+1.5,player.z));
+ W.renderer.render(W.scene,W.camera);
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot);
+else boot();
+})();
+</script>
+
+<!-- === INVENTORY MODAL (WITH DIPPER SKIN ID 0 SUPPORT) === -->
+<div id="arzInvModal" class="arz-modal">
+ <div class="arz-win">
+  <div class="arz-head">
+   <div class="arz-title"><i></i><span>Инвентарь</span></div>
+   <div class="arz-inv-stats"><span>Слоты: <b id="arzInvUsed">0</b>/30</span></div>
+   <div class="arz-close" id="arzInvClose">✕</div>
+  </div>
+  <div class="arz-inv-body">
+   <div class="arz-equip">
+    <div class="arz-equip-label">Экипировка</div>
+    <div class="arz-equip-grid" id="arzEquipGrid"></div>
+   </div>
+   <div class="arz-grid-wrap">
+    <div class="arz-equip-label">Предметы (выдать: /give 0)</div>
+    <div class="arz-grid" id="arzInvGrid"></div>
+   </div>
+  </div>
+  <div class="arz-inv-foot">
+   <div class="arz-info-wrap">
+    <div id="arzSelPic"></div>
+    <div class="arz-info">
+     <b id="arzSelName">Выберите слот</b>
+     <span id="arzSelDesc">Нажмите на ячейку, чтобы посмотреть предмет</span>
+    </div>
+   </div>
+   <div class="arz-acts">
+    <button class="arz-btn use" id="arzBtnUse" disabled>Использовать</button>
+    <button class="arz-btn drop" id="arzBtnDrop" disabled>Выбросить</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- === FULLSCREEN MAP MODAL === -->
+<div id="arzMapModal" class="arz-modal">
+ <div class="arz-win arz-map-win">
+  <div class="arz-head">
+   <div class="arz-title"><i></i><span>Карта мира (GPS)</span></div>
+   <div class="arz-close" id="arzMapClose">✕</div>
+  </div>
+  <div class="arz-map-wrap">
+   <canvas id="arzFullMap" width="800" height="600"></canvas>
+  </div>
+  <div class="arz-map-bar">
+   <div class="arz-map-coords">Нажмите на карту, чтобы поставить метку · Метка: <b id="arzWpCoords">нет</b></div>
+   <div class="arz-acts">
+    <button class="arz-btn" id="arzBtnWpClear">Убрать метку</button>
+    <button class="arz-btn use" id="arzBtnWpTp" style="display:none">⚡ Телепорт на метку</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- === ADMIN MENU MODAL (/admin) === -->
+<div id="arzAdminModal" class="arz-modal">
+ <div class="arz-win">
+  <div class="arz-head">
+   <div class="arz-title"><i></i><span>Админ-панель Arizona RP</span></div>
+   <div class="arz-close" id="arzAdminClose">✕</div>
+  </div>
+  <div class="arz-tabs">
+   <div class="arz-tab act" data-tab="tp">🚀 Телепорт</div>
+   <div class="arz-tab" data-tab="player">🧍 Персонаж</div>
+   <div class="arz-tab" data-tab="items">🎒 Предметы</div>
+   <div class="arz-tab" data-tab="world">🌤️ Мир / Чат</div>
+  </div>
+  <div class="arz-body">
+   <div class="arz-panel act" id="tab-tp">
+    <div class="arz-card-sm">
+     <h4>Быстрый телепорт</h4>
+     <div class="arz-grid2">
+      <button class="arz-btn use" id="admTpSpawn">Центр / Спавн (-9, 11)</button>
+      <button class="arz-btn" id="admTpChest">Ларец Диппера (-13, 10)</button>
+      <button class="arz-btn" id="admTpPanels">Панели (-7, 7)</button>
+      <button class="arz-btn ok" id="admTpWp">На метку карты</button>
+     </div>
+    </div>
+    <div class="arz-card-sm">
+     <h4>Телепорт по координатам</h4>
+     <div class="arz-row">
+      <input class="arz-in" id="admTpX" type="number" placeholder="X (напр. 0)">
+      <input class="arz-in" id="admTpZ" type="number" placeholder="Z (напр. 0)">
+      <button class="arz-btn use" id="admTpGo">Телепорт</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="arz-panel" id="tab-player">
+    <div class="arz-card-sm">
+     <h4>Статы и читы</h4>
+     <div class="arz-grid2">
+      <button class="arz-btn ok" id="admHeal">Полное HP / Броня / Еда</button>
+      <button class="arz-btn use" id="admMoney">Выдать +$10,000,000</button>
+      <button class="arz-btn" id="admGod">Бессмертие: ВЫКЛ</button>
+      <button class="arz-btn" id="admSpeed">Супер-бег x2.6: ВЫКЛ</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="arz-panel" id="tab-items">
+    <div class="arz-card-sm">
+     <h4>Выдача предметов в инвентарь</h4>
+     <div class="arz-grid2">
+      <button class="arz-btn use" data-give="0">🧢 Скин Диппера (ID 0)</button>
+      <button class="arz-btn" data-give="1">🧰 Аптечка (ID 1)</button>
+      <button class="arz-btn" data-give="2">🛡️ Бронежилет (ID 2)</button>
+      <button class="arz-btn" data-give="3">🎁 Ларец Диппера (ID 3)</button>
+      <button class="arz-btn" data-give="4">🍟 Чипсы (ID 4)</button>
+      <button class="arz-btn" data-give="5">📱 Телефон (ID 5)</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="arz-panel" id="tab-world">
+    <div class="arz-card-sm">
+     <h4>Время суток</h4>
+     <div class="arz-grid2">
+      <button class="arz-btn use" id="admTimeDay">☀️ День</button>
+      <button class="arz-btn" id="admTimeSunset">🌅 Закат</button>
+      <button class="arz-btn" id="admTimeNight">🌙 Ночь</button>
+     </div>
+    </div>
+    <div class="arz-card-sm">
+     <h4>Админ-объявление в чат</h4>
+     <div class="arz-row">
+      <input class="arz-in" id="admAnnIn" placeholder="Текст объявления от [A] dipper">
+      <button class="arz-btn drop" id="admAnnSend">Отправить</button>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- === SETTINGS MODAL === -->
+<div id="arzSettingsModal" class="arz-modal">
+ <div class="arz-win" style="width:460px">
+  <div class="arz-head">
+   <div class="arz-title"><i></i><span>Настройки</span></div>
+   <div class="arz-close" id="arzSettingsClose">✕</div>
+  </div>
+  <div class="arz-body">
+   <div class="arz-set-row">
+    <div>Никнейм игрока<small>Отображается в чате и мультиплеере</small></div>
+    <div style="display:flex;gap:6px">
+     <input class="arz-in" id="setNickIn" style="width:130px" placeholder="dipper">
+     <button class="arz-btn use" id="setNickSave">ОК</button>
+    </div>
+   </div>
+   <div class="arz-set-row">
+    <div>Чувствительность камеры<small>Скорость поворота обзора</small></div>
+    <input type="range" id="setSens" min="0.4" max="2.2" step="0.1" value="1.0" style="width:120px">
+   </div>
+   <div class="arz-set-row">
+    <div>Показывать FPS и координаты<small>Блок в левом нижнем углу</small></div>
+    <div class="arz-sw on" id="setStatsSw"><i></i></div>
+   </div>
+   <div class="arz-row" style="margin-top:14px">
+    <button class="arz-btn" id="setOpenMap" style="flex:1">🗺️ Карта</button>
+    <button class="arz-btn" id="setOpenInv" style="flex:1">🎒 Инвентарь</button>
+    <button class="arz-btn use" id="setOpenAdm" style="flex:1;display:none">⚡ Админка</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- === ADMIN LOGIN GATE === -->
+<div id="arzAdminGate">
+ <div class="arz-adm-card">
+  <div class="arz-adm-hdr"><i></i><h2>Вход в игру</h2></div>
+  <div class="arz-adm-sub">Lua не подключён. Введите данные администратора для входа с ником <b>dipper</b>.</div>
+  <form id="arzAdminForm" autocomplete="off">
+   <label class="arz-adm-lbl" for="arzAdmUser">Юзернейм</label>
+   <input class="arz-adm-in" id="arzAdmUser" type="text" placeholder="dipper" autocapitalize="none" spellcheck="false">
+   <label class="arz-adm-lbl" for="arzAdmPass">Пароль</label>
+   <input class="arz-adm-in" id="arzAdmPass" type="password" placeholder="•••••">
+   <div class="arz-adm-err" id="arzAdmErr"></div>
+   <button class="arz-adm-btn" type="submit">Войти</button>
+  </form>
+ </div>
+</div>
+
+<script>
+/* === INVENTORY, MINIMAP, FULL MAP, ADMIN MENU, SETTINGS === */
+(function(){
+ "use strict";
+ /* --- INVENTORY --- */
+ var EQUIP=[
+  {k:"head",lbl:"Голова",ico:"🧢"},
+  {k:"face",lbl:"Лицо",ico:"🕶️"},
+  {k:"neck",lbl:"Шея",ico:"📿"},
+  {k:"body",lbl:"Скин",ico:"🧥"},
+  {k:"back",lbl:"Спина",ico:"🎒"},
+  {k:"hand",lbl:"Рука",ico:"⌚"}
+ ];
+ var equipped={};
+ var SLOTS=new Array(30).fill(null);
+ var selIdx=-1;
+
+ var invModal=document.getElementById("arzInvModal");
+ var grid=document.getElementById("arzInvGrid");
+ var eqGrid=document.getElementById("arzEquipGrid");
+ var usedEl=document.getElementById("arzInvUsed");
+ var selName=document.getElementById("arzSelName");
+ var selDesc=document.getElementById("arzSelDesc");
+ var selPic=document.getElementById("arzSelPic");
+ var btnUse=document.getElementById("arzBtnUse");
+ var btnDrop=document.getElementById("arzBtnDrop");
+
+ function renderInv(){
+  eqGrid.innerHTML="";
+  for(var e=0;e<EQUIP.length;e++){
+   var eq=EQUIP[e];
+   var eqIt=equipped[eq.k];
+   var d=document.createElement("div");
+   d.className="arz-slot"+(eqIt?" has":"");
+   if(eqIt && eqIt.img){
+    d.innerHTML='<span class="lbl">'+eq.lbl+'</span><img class="it-img" src="'+eqIt.img+'">';
+   }else{
+    d.innerHTML='<span class="lbl">'+eq.lbl+'</span><span class="ico" style="opacity:'+(eqIt?1:.28)+'">'+(eqIt?eqIt.ico:eq.ico)+'</span>';
+   }
+   eqGrid.appendChild(d);
+  }
+  grid.innerHTML="";
+  var used=0;
+  for(var i=0;i<SLOTS.length;i++){
+   var it=SLOTS[i]; if(it) used++;
+   var s=document.createElement("div");
+   s.className="arz-slot"+(it?" has":"")+(i===selIdx?" sel":"");
+   if(it){
+    var inner = it.img ? '<img class="it-img" src="'+it.img+'">' : '<span class="ico">'+(it.ico||"📦")+'</span>';
+    s.innerHTML = '<span class="idtag">#'+it.id+'</span>' + inner + (it.count>1?'<span class="cnt">'+it.count+'</span>':'');
+   }
+   (function(idx){
+    s.addEventListener("pointerdown",function(ev){ev.stopPropagation();selIdx=idx;renderInv();});
+   })(i);
+   grid.appendChild(s);
+  }
+  usedEl.textContent=used;
+  var cur=(selIdx>=0&&SLOTS[selIdx])?SLOTS[selIdx]:null;
+  if(cur){
+   selName.textContent=cur.name+(cur.count>1?" ("+cur.count+" шт.)":"");
+   selDesc.textContent=cur.desc||"Предмет в инвентаре";
+   if(cur.img){ selPic.innerHTML='<img src="'+cur.img+'">'; selPic.style.display="flex"; }
+   else { selPic.innerHTML='<span style="font-size:24px">'+(cur.ico||"📦")+'</span>'; selPic.style.display="flex"; }
+   btnUse.textContent = (cur.type==="skin") ? "Надеть" : "Использовать";
+   btnUse.disabled=false; btnDrop.disabled=false;
+  }else{
+   selName.textContent=selIdx>=0?"Пустой слот #"+(selIdx+1):"Выберите слот";
+   selDesc.textContent="Нажмите на ячейку, чтобы посмотреть предмет";
+   selPic.style.display="none";
+   btnUse.disabled=true; btnDrop.disabled=true;
+  }
+ }
+
+ window.__giveItem = function(id, cnt){
+  var def = window.__ITEM_DB[id]; if(!def) return false;
+  cnt = Math.max(1, cnt||1);
+  if(def.stackable){
+   for(var i=0;i<SLOTS.length;i++){
+    if(SLOTS[i] && SLOTS[i].id===id){ SLOTS[i].count+=cnt; renderInv(); return true; }
+   }
+  }
+  for(var j=0;j<SLOTS.length;j++){
+   if(!SLOTS[j]){
+    SLOTS[j] = { id:def.id, name:def.name, ico:def.ico, img:def.img||null, desc:def.desc, type:def.type, slot:def.slot||null, stackable:def.stackable, count:cnt };
+    renderInv(); return true;
+   }
+  }
+  if(window.__toast) window.__toast("Инвентарь полон!");
+  return false;
+ };
+
+ function openInv(){ invModal.classList.add("open"); renderInv(); }
+ function closeInv(){ invModal.classList.remove("open"); }
+ document.getElementById("arzInvBtn").addEventListener("pointerdown",function(e){e.stopPropagation();openInv();});
+ document.getElementById("arzInvClose").addEventListener("pointerdown",function(e){e.stopPropagation();closeInv();});
+ invModal.addEventListener("pointerdown",function(e){if(e.target===invModal)closeInv();});
+ btnUse.addEventListener("pointerdown",function(e){
+  e.stopPropagation();
+  if(selIdx<0||!SLOTS[selIdx]) return;
+  var it=SLOTS[selIdx];
+  if(it.type==="skin"){
+   equipped[it.slot||"body"] = it;
+   if(window.__mpSysMsg) window.__mpSysMsg("Вы надели: "+it.name);
+   if(window.__toast) window.__toast("Надето: "+it.name);
+  } else if(it.type==="heal"){
+   window.__ARZ.hp = Math.min(100, window.__ARZ.hp+50); window.__updateArzHud();
+   if(window.__mpSysMsg) window.__mpSysMsg("Использовано: "+it.name+" (+50 HP)");
+  } else if(it.type==="armor"){
+   window.__ARZ.armor = 100; window.__updateArzHud();
+   if(window.__mpSysMsg) window.__mpSysMsg("Использовано: "+it.name+" (100% Броня)");
+  } else if(it.type==="food"){
+   window.__ARZ.hunger = Math.min(100, window.__ARZ.hunger+40); window.__updateArzHud();
+   if(window.__mpSysMsg) window.__mpSysMsg("Использовано: "+it.name+" (+40% Сытость)");
+  } else if(it.type==="case"){
+   var win = 100000 + Math.floor(Math.random()*1900000);
+   window.__ARZ.money += win; window.__updateArzHud();
+   if(window.__mpSysMsg) window.__mpSysMsg("Из Ларца Диппера выпало: $"+win.toLocaleString("ru-RU"));
+  } else if(it.type==="phone"){
+   closeInv(); window.__openMap(); return;
+  }
+  if(it.type!=="skin" && it.type!=="phone"){
+   if(it.count>1) it.count--; else { SLOTS[selIdx]=null; selIdx=-1; }
+  }
+  renderInv();
+ });
+ btnDrop.addEventListener("pointerdown",function(e){
+  e.stopPropagation();
+  if(selIdx<0||!SLOTS[selIdx]) return;
+  if(window.__mpSysMsg) window.__mpSysMsg("Выброшено: "+SLOTS[selIdx].name);
+  SLOTS[selIdx]=null; selIdx=-1; renderInv();
+ });
+ window.__mhUI={open:openInv,close:closeInv,refresh:renderInv};
+ renderInv();
+
+ /* --- MINIMAP & FULLSCREEN MAP --- */
+ var miniCv = document.getElementById("arzMinimap");
+ var miniCtx = miniCv.getContext("2d");
+ var fullCv = document.getElementById("arzFullMap");
+ var fullCtx = fullCv.getContext("2d");
+ var mapModal = document.getElementById("arzMapModal");
+ var wpCoordsEl = document.getElementById("arzWpCoords");
+ var btnWpTp = document.getElementById("arzBtnWpTp");
+ var WORLD_R = 140; // отображаемый радиус на большой карте
+
+ window.__drawMinimap = function(){
+  if(!window.__player) return;
+  var p = window.__player, w = miniCv.width, h = miniCv.height, cx = w/2, cy = h/2, scale = 1.6;
+  miniCtx.clearRect(0,0,w,h);
+  miniCtx.fillStyle = "#162233";
+  miniCtx.fillRect(0,0,w,h);
+  // сетка
+  miniCtx.strokeStyle = "rgba(255,255,255,0.08)";
+  miniCtx.lineWidth = 1;
+  var step = 20 * scale;
+  var ox = (-p.x * scale) % step, oy = (-p.z * scale) % step;
+  for(var x=ox; x<w; x+=step){ miniCtx.beginPath(); miniCtx.moveTo(x,0); miniCtx.lineTo(x,h); miniCtx.stroke(); }
+  for(var y=oy; y<h; y+=step){ miniCtx.beginPath(); miniCtx.moveTo(0,y); miniCtx.lineTo(w,y); miniCtx.stroke(); }
+  // ларец
+  var chx = cx + (-13 - p.x)*scale, chz = cy + (10 - p.z)*scale;
+  miniCtx.fillStyle = "#ffd76a"; miniCtx.beginPath(); miniCtx.arc(chx, chz, 4.5, 0, Math.PI*2); miniCtx.fill();
+  // другие игроки
+  if(window.__MP && window.__MP.players){
+   miniCtx.fillStyle = "#7bed9f";
+   for(var id in window.__MP.players){
+    var op = window.__MP.players[id];
+    var mx = cx + (op.g.position.x - p.x)*scale, mz = cy + (op.g.position.z - p.z)*scale;
+    miniCtx.beginPath(); miniCtx.arc(mx, mz, 3.5, 0, Math.PI*2); miniCtx.fill();
+   }
+  }
+  // метка (waypoint)
+  if(window.__ARZ.waypoint){
+   var wx = cx + (window.__ARZ.waypoint.x - p.x)*scale, wz = cy + (window.__ARZ.waypoint.z - p.z)*scale;
+   var dx=wx-cx, dy=wz-cy, d=Math.hypot(dx,dy);
+   if(d>cx-10){ wx = cx + dx/d*(cx-10); wz = cy + dy/d*(cx-10); }
+   miniCtx.fillStyle = "#ff4757"; miniCtx.beginPath(); miniCtx.arc(wx, wz, 5, 0, Math.PI*2); miniCtx.fill();
+   miniCtx.strokeStyle="#fff"; miniCtx.lineWidth=1.5; miniCtx.stroke();
+  }
+  // стрелка игрока
+  miniCtx.save(); miniCtx.translate(cx,cy); miniCtx.rotate(-(p.ang||0)+Math.PI);
+  miniCtx.fillStyle = "#fff"; miniCtx.beginPath(); miniCtx.moveTo(0,-7); miniCtx.lineTo(5,6); miniCtx.lineTo(0,3); miniCtx.lineTo(-5,6); miniCtx.closePath(); miniCtx.fill();
+  miniCtx.restore();
+ };
+
+ function drawFullMap(){
+  var w = fullCv.width, h = fullCv.height, cx = w/2, cy = h/2;
+  var sc = Math.min(w,h)/(WORLD_R*2);
+  fullCtx.fillStyle = "#0e1522"; fullCtx.fillRect(0,0,w,h);
+  fullCtx.strokeStyle = "rgba(255,255,255,0.08)"; fullCtx.lineWidth = 1;
+  for(var g=-WORLD_R; g<=WORLD_R; g+=20){
+   var gx = cx + g*sc, gy = cy + g*sc;
+   fullCtx.beginPath(); fullCtx.moveTo(gx,0); fullCtx.lineTo(gx,h); fullCtx.stroke();
+   fullCtx.beginPath(); fullCtx.moveTo(0,gy); fullCtx.lineTo(w,gy); fullCtx.stroke();
+  }
+  // ориентиры
+  function mark(x,z,col,lbl){
+   var mx=cx+x*sc, mz=cy+z*sc;
+   fullCtx.fillStyle=col; fullCtx.beginPath(); fullCtx.arc(mx,mz,6,0,Math.PI*2); fullCtx.fill();
+   fullCtx.fillStyle="#fff"; fullCtx.font="bold 12px sans-serif"; fullCtx.fillText(lbl, mx+9, mz+4);
+  }
+  mark(-13,10,"#ffd76a","Ларец Диппера");
+  mark(-7,7,"#4f7cff","Панели");
+  mark(-9,11,"#2ecc71","Спавн");
+  if(window.__player){
+   var p = window.__player, px = cx+p.x*sc, pz = cy+p.z*sc;
+   fullCtx.fillStyle="#38bdf8"; fullCtx.beginPath(); fullCtx.arc(px,pz,7,0,Math.PI*2); fullCtx.fill();
+   fullCtx.strokeStyle="#fff"; fullCtx.lineWidth=2; fullCtx.stroke();
+   fullCtx.fillStyle="#fff"; fullCtx.font="bold 13px sans-serif"; fullCtx.fillText("ВЫ ("+(window.__MP&&window.__MP.nick||"")+")", px+10, pz+4);
+  }
+  if(window.__ARZ.waypoint){
+   var wp=window.__ARZ.waypoint, wx=cx+wp.x*sc, wz=cy+wp.z*sc;
+   fullCtx.fillStyle="#ff4757"; fullCtx.beginPath(); fullCtx.arc(wx,wz,8,0,Math.PI*2); fullCtx.fill();
+   fullCtx.strokeStyle="#fff"; fullCtx.lineWidth=2; fullCtx.stroke();
+   fullCtx.fillStyle="#ff9a92"; fullCtx.font="bold 12px sans-serif"; fullCtx.fillText("Метка ("+wp.x.toFixed(0)+", "+wp.z.toFixed(0)+")", wx+11, wz+4);
+   wpCoordsEl.textContent = "X="+wp.x.toFixed(1)+", Z="+wp.z.toFixed(1);
+   btnWpTp.style.display = window.__ARZ.isAdmin ? "inline-block" : "none";
+  }else{
+   wpCoordsEl.textContent = "нет";
+   btnWpTp.style.display = "none";
+  }
+ }
+ window.__openMap = function(){ mapModal.classList.add("open"); drawFullMap(); };
+ document.getElementById("arzMinimapWrap").addEventListener("pointerdown",function(e){e.stopPropagation();window.__openMap();});
+ document.getElementById("arzMapBtn").addEventListener("pointerdown",function(e){e.stopPropagation();window.__openMap();});
+ document.getElementById("arzMapClose").addEventListener("pointerdown",function(e){e.stopPropagation();mapModal.classList.remove("open");});
+ mapModal.addEventListener("pointerdown",function(e){if(e.target===mapModal)mapModal.classList.remove("open");});
+ fullCv.addEventListener("pointerdown",function(e){
+  e.stopPropagation();
+  var rc = fullCv.getBoundingClientRect();
+  var nx = (e.clientX - rc.left) / rc.width * fullCv.width;
+  var ny = (e.clientY - rc.top) / rc.height * fullCv.height;
+  var sc = Math.min(fullCv.width, fullCv.height)/(WORLD_R*2);
+  var wx = (nx - fullCv.width/2)/sc;
+  var wz = (ny - fullCv.height/2)/sc;
+  window.__ARZ.waypoint = { x: wx, z: wz };
+  drawFullMap();
+  if(window.__toast) window.__toast("Метка установлена: X="+wx.toFixed(0)+", Z="+wz.toFixed(0));
+ });
+ document.getElementById("arzBtnWpClear").addEventListener("pointerdown",function(e){
+  e.stopPropagation(); window.__ARZ.waypoint=null; drawFullMap();
+ });
+ btnWpTp.addEventListener("pointerdown",function(e){
+  e.stopPropagation();
+  if(!window.__ARZ.isAdmin || !window.__ARZ.waypoint) return;
+  window.__tpTo(window.__ARZ.waypoint.x, window.__ARZ.waypoint.z);
+  mapModal.classList.remove("open");
+ });
+
+ /* --- ADMIN MENU (/admin) --- */
+ var admModal = document.getElementById("arzAdminModal");
+ window.__openAdminMenu = function(){ if(window.__ARZ.isAdmin) admModal.classList.add("open"); };
+ document.getElementById("arzAdmQuickBtn").addEventListener("pointerdown",function(e){e.stopPropagation();window.__openAdminMenu();});
+ document.getElementById("arzAdminClose").addEventListener("pointerdown",function(e){e.stopPropagation();admModal.classList.remove("open");});
+ admModal.addEventListener("pointerdown",function(e){if(e.target===admModal)admModal.classList.remove("open");});
+ var tabs = admModal.querySelectorAll(".arz-tab");
+ tabs.forEach(function(tb){
+  tb.addEventListener("pointerdown",function(){
+   tabs.forEach(function(x){x.classList.remove("act");});
+   admModal.querySelectorAll(".arz-panel").forEach(function(p){p.classList.remove("act");});
+   tb.classList.add("act");
+   document.getElementById("tab-"+tb.dataset.tab).classList.add("act");
+  });
+ });
+ document.getElementById("admTpSpawn").addEventListener("pointerdown",function(){window.__tpTo(-9,11);admModal.classList.remove("open");});
+ document.getElementById("admTpChest").addEventListener("pointerdown",function(){window.__tpTo(-13,10);admModal.classList.remove("open");});
+ document.getElementById("admTpPanels").addEventListener("pointerdown",function(){window.__tpTo(-7,7);admModal.classList.remove("open");});
+ document.getElementById("admTpWp").addEventListener("pointerdown",function(){
+  if(!window.__ARZ.waypoint){window.__toast("Сначала поставьте метку на карте!");return;}
+  window.__tpTo(window.__ARZ.waypoint.x,window.__ARZ.waypoint.z);admModal.classList.remove("open");
+ });
+ document.getElementById("admTpGo").addEventListener("pointerdown",function(){
+  var x=parseFloat(document.getElementById("admTpX").value)||0, z=parseFloat(document.getElementById("admTpZ").value)||0;
+  window.__tpTo(x,z);admModal.classList.remove("open");
+ });
+ document.getElementById("admHeal").addEventListener("pointerdown",function(){
+  window.__ARZ.hp=100;window.__ARZ.armor=100;window.__ARZ.hunger=100;window.__updateArzHud();
+  window.__toast("HP, броня и еда восстановлены!");
+ });
+ document.getElementById("admMoney").addEventListener("pointerdown",function(){
+  window.__ARZ.money+=10000000;window.__updateArzHud();
+  window.__toast("Выдано +$10,000,000");
+ });
+ document.getElementById("admGod").addEventListener("pointerdown",function(){
+  window.__ARZ.godMode=!window.__ARZ.godMode;
+  this.textContent="Бессмертие: "+(window.__ARZ.godMode?"ВКЛ":"ВЫКЛ");
+ });
+ document.getElementById("admSpeed").addEventListener("pointerdown",function(){
+  window.__ARZ.speedBoost=!window.__ARZ.speedBoost;
+  this.textContent="Супер-бег x2.6: "+(window.__ARZ.speedBoost?"ВКЛ":"ВЫКЛ");
+ });
+ admModal.querySelectorAll("[data-give]").forEach(function(b){
+  b.addEventListener("pointerdown",function(){
+   var id=parseInt(b.dataset.give,10);
+   window.__giveItem(id,1);
+   window.__toast("Выдан: "+window.__ITEM_DB[id].name);
+  });
+ });
+ document.getElementById("admTimeDay").addEventListener("pointerdown",function(){window.__w3d.setTimeOfDay("day");});
+ document.getElementById("admTimeSunset").addEventListener("pointerdown",function(){window.__w3d.setTimeOfDay("sunset");});
+ document.getElementById("admTimeNight").addEventListener("pointerdown",function(){window.__w3d.setTimeOfDay("night");});
+ document.getElementById("admAnnSend").addEventListener("pointerdown",function(){
+  var inp=document.getElementById("admAnnIn"),txt=String(inp.value||"").trim();
+  if(!txt)return; inp.value="";
+  if(window.__mpSysMsg) window.__mpSysMsg("[A] dipper: "+txt, true);
+ });
+
+ /* --- SETTINGS --- */
+ var setModal = document.getElementById("arzSettingsModal");
+ document.getElementById("arzSettingsBtn").addEventListener("pointerdown",function(e){
+  e.stopPropagation();
+  document.getElementById("setNickIn").value = (window.__MP&&window.__MP.nick)||"";
+  document.getElementById("setOpenAdm").style.display = window.__ARZ.isAdmin ? "block" : "none";
+  setModal.classList.add("open");
+ });
+ document.getElementById("arzSettingsClose").addEventListener("pointerdown",function(){setModal.classList.remove("open");});
+ setModal.addEventListener("pointerdown",function(e){if(e.target===setModal)setModal.classList.remove("open");});
+ document.getElementById("setNickSave").addEventListener("pointerdown",function(){
+  var n=document.getElementById("setNickIn").value.trim();
+  if(n && window.__mpNick){ window.__mpNick(n); window.__toast("Ник изменён: "+n); }
+ });
+ document.getElementById("setSens").addEventListener("input",function(){ window.__ARZ.camSens = parseFloat(this.value)||1.0; });
+ var stSw = document.getElementById("setStatsSw");
+ stSw.addEventListener("pointerdown",function(){
+  window.__ARZ.showStats = !window.__ARZ.showStats;
+  stSw.classList.toggle("on", window.__ARZ.showStats);
+  window.__updateArzHud();
+ });
+ document.getElementById("setOpenMap").addEventListener("pointerdown",function(){setModal.classList.remove("open");window.__openMap();});
+ document.getElementById("setOpenInv").addEventListener("pointerdown",function(){setModal.classList.remove("open");openInv();});
+ document.getElementById("setOpenAdm").addEventListener("pointerdown",function(){setModal.classList.remove("open");window.__openAdminMenu();});
+
+ /* --- ADMIN LOGIN GATE --- */
+ var gate=document.getElementById("arzAdminGate");
+ var form=document.getElementById("arzAdminForm");
+ var uIn=document.getElementById("arzAdmUser");
+ var pIn=document.getElementById("arzAdmPass");
+ var errEl=document.getElementById("arzAdmErr");
+ var unlocked=false;
+ function isLuaOnline(){
+  try{
+   if(window.__S && window.__S.connected)return true;
+   var p=document.getElementById("pLua");
+   if(p && p.classList.contains("on"))return true;
+  }catch(e){}
+  return false;
+ }
+ function checkGate(){
+  if(unlocked || isLuaOnline()) gate.classList.remove("show");
+  else gate.classList.add("show");
+ }
+ form.addEventListener("submit",function(e){
+  e.preventDefault();
+  var u=String(uIn.value||"").trim(), p=String(pIn.value||"");
+  if(u==="dipper" && p==="admin"){
+   unlocked=true; errEl.textContent=""; gate.classList.remove("show");
+   window.__ARZ.isAdmin = true;
+   if(window.__mpNick) window.__mpNick("dipper");
+   window.__updateArzHud();
+   if(window.__mpSysMsg) window.__mpSysMsg("[A] Вы вошли как администратор dipper. Введите /admin или /give 0", true);
+  }else{
+   errEl.textContent="Неверный юзернейм или пароль";
+   pIn.value=""; pIn.focus();
+  }
+ });
+ checkGate();
+ setInterval(checkGate, 1000);
+})();
+</script>
+</body>
+</html>
