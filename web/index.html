@@ -2031,10 +2031,42 @@ if(document.readyState==="loading"){
 </script>
 
 
+<script>
+/* === МОСТ LUA -> СТРАНИЦА (mhReceive) ===
+   Lua шлёт base64(JSON). Здесь декодируем и раздаём подписчикам window.mhOn. */
+(function(){
+ "use strict";
+ var handlers={};
+ window.mhOn=function(kind,fn){
+  if(!handlers[kind])handlers[kind]=[];
+  handlers[kind].push(fn);
+ };
+ function b64ToUtf8(s){
+  var bin=atob(s),out="",bytes=[],i;
+  for(i=0;i<bin.length;i++)bytes.push(bin.charCodeAt(i));
+  try{out=decodeURIComponent(escape(String.fromCharCode.apply(null,bytes)));}
+  catch(e){out=String.fromCharCode.apply(null,bytes);}
+  return out;
+ }
+ window.mhReceive=function(b64){
+  try{
+   var obj=JSON.parse(b64ToUtf8(String(b64||"")));
+   if(!obj||!obj.kind)return;
+   var arr=handlers[obj.kind]||[];
+   for(var i=0;i<arr.length;i++){try{arr[i](obj.data||{});}catch(e){}}
+   var all=handlers["*"]||[];
+   for(var k=0;k<all.length;k++){try{all[k](obj.kind,obj.data||{});}catch(e){}}
+  }catch(e){ if(window.__mpSysMsg)window.__mpSysMsg("Ошибка моста Lua: "+e.message); }
+ };
+ // сохранить последнее состояние авторизации от Lua
+ try{localStorage.removeItem("dl_auth_debug");}catch(e){}
+})();
+</script>
+
 <div id="arzAdminGate">
  <div class="arz-adm-card">
   <div class="arz-adm-hdr"><i></i><h2>Админ-меню</h2></div>
-  <div class="arz-adm-sub">Lua не подключён. Введите данные администратора для входа в мир.</div>
+  <div class="arz-adm-sub">Вход по аккаунту разработчика (данные из серверной базы)</div>
   <form id="arzAdminForm" autocomplete="off">
    <label class="arz-adm-lbl" for="arzAdmUser">Юзернейм</label>
    <input class="arz-adm-in" id="arzAdmUser" type="text" placeholder="dipper" autocapitalize="none" spellcheck="false">
@@ -2054,6 +2086,12 @@ if(document.readyState==="loading"){
  var pIn=document.getElementById("arzAdmPass");
  var errEl=document.getElementById("arzAdmErr");
  var unlocked=false;
+ var API="https://dipper-server.onrender.com/api/auth/dev";
+
+ try{
+  var t=localStorage.getItem("dl_dev_token");
+  if(t){unlocked=true;}
+ }catch(e){}
 
  function isLuaOnline(){
   try{
@@ -2076,16 +2114,31 @@ if(document.readyState==="loading"){
   e.preventDefault();
   var u=String(uIn.value||"").trim();
   var p=String(pIn.value||"");
-  if(u==="dipper" && p==="admin"){
-   unlocked=true;
-   errEl.textContent="";
-   gate.classList.remove("show");
-   if(window.__mpSysMsg)window.__mpSysMsg("Админ-вход выполнен: dipper");
-  }else{
-   errEl.textContent="Неверный юзернейм или пароль";
-   pIn.value="";
-   pIn.focus();
-  }
+  if(!u||!p){errEl.textContent="Введите логин и пароль";return;}
+  errEl.textContent="Проверяю…";
+  fetch(API,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({user:u,pass:p})
+  })
+  .then(function(r){return r.json();})
+  .then(function(j){
+   if(j&&j.ok){
+    unlocked=true;
+    try{
+     localStorage.setItem("dl_dev_token",j.token);
+     localStorage.setItem("dl_dev_name",String(j.name||u));
+    }catch(e2){}
+    errEl.textContent="";
+    gate.classList.remove("show");
+    if(window.__mpSysMsg)window.__mpSysMsg("Админ-вход: "+String(j.name||u));
+   }else{
+    errEl.textContent=(j&&j.error)||"Неверный логин или пароль";
+    pIn.value="";
+    pIn.focus();
+   }
+  })
+  .catch(function(){errEl.textContent="Сервер недоступен";});
  });
 
  checkGate();
