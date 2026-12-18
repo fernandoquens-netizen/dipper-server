@@ -5,8 +5,10 @@
   "scripts": {
     "start": "node server.js"
   },
-  "dependencies": {
-    "ws": "^8.18.0",
-    "pg": "^8.11.0"
-  }
+ "dependencies": {
+  "express": "^4.19.2",
+  "ws": "^8.18.0",
+  "pg": "^8.11.3"
+}
+
 }
