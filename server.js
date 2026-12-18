@@ -1,3 +1,4 @@
+console.log("server.js: старт, версия 3");
 const express = require("express");
 const { Pool } = require("pg");
 const crypto = require("crypto");
@@ -231,3 +232,4 @@ ensureSchema()
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log("Сервер запущен на порту " + PORT));
+
